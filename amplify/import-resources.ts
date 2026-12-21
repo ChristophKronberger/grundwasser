@@ -31,7 +31,6 @@ export function addImportResources(stack: Stack, packagePath: string) {
     code: Code.fromAsset(packagePath),
     memorySize: 512,
     timeout: Duration.minutes(2),
-    reservedConcurrentExecutions: 1,
     logGroup: new LogGroup(stack, "Logs", { retention: RetentionDays.TWO_WEEKS }),
     environment: {
       ARCHIVE_BUCKET: archive.bucketName,

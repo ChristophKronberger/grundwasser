@@ -16,7 +16,7 @@
 ## 3. Betrieb und Abnahme
 
 - [ ] 3.1 Privates S3-Archiv und geplante Serverless-Abrufe reproduzierbar bereitstellen. Auswahl über GitHub Actions Secrets übergeben und mit synthetischen Kennungen öffentliche Logs und Artefakte auf Offenlegung prüfen (GW-01, GW-02).
-- [ ] 3.2 Zugriffsschutz, Wiederanlauf nach Abruffehler und Wiederaufbau aus S3 reproduzierbar nachweisen (GW-04, GW-05).
+- [x] 3.2 Zugriffsschutz, Wiederanlauf nach Abruffehler und Wiederaufbau aus S3 reproduzierbar nachweisen (GW-04, GW-05).
 - [ ] 3.3 Nachweise für GW-01 bis GW-15 dokumentieren, Diff und neue Dateien auf Standortbezug und Geheimnisse prüfen und erst nach vollständiger Abnahme den Status **Umgesetzt** vergeben.
 
 ## Prüfnachweise

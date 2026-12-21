@@ -20,7 +20,7 @@ test("private archive, limited importer role and hourly schedule", () => {
     KeySchema: [{ AttributeName: "series", KeyType: "HASH" }, { AttributeName: "time", KeyType: "RANGE" }],
   });
   template.hasResourceProperties("AWS::Lambda::Function", {
-    Runtime: "provided.al2023", Architectures: ["x86_64"], ReservedConcurrentExecutions: 1,
+    Runtime: "provided.al2023", Architectures: ["x86_64"],
     Environment: { Variables: Match.objectLike({ STATION_PARAMETER: "/grundwasser/main/stations" }) },
   });
   template.hasResourceProperties("AWS::Scheduler::Schedule", {
