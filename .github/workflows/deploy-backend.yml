@@ -88,4 +88,4 @@ jobs:
         run: |
           aws lambda update-function-code --function-name grundwasser-main-importer \
             --zip-file fileb://function.zip --query LastUpdateStatus --output text
-          aws lambda wait function-updated-v2 --function-name grundwasser-main-importer
+          aws lambda wait function-updated --function-name grundwasser-main-importer
