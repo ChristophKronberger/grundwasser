@@ -1,0 +1,91 @@
+name: Deploy backend
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'amplify/**'
+      - 'package*.json'
+      - 'tsconfig.json'
+      - '.github/workflows/deploy-backend.yml'
+
+permissions:
+  contents: read
+
+concurrency: groundwater-backend
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build and verify native Lambda package
+        run: |
+          mvn -B -f backend/pom.xml verify -Dnative -Dquarkus.native.container-build=true
+          unzip -tq backend/target/function.zip
+          npm ci
+          npm run typecheck
+          npm run test:infra
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-lambda
+          path: backend/target/function.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  backend:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: backend
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check infrastructure readiness
+        id: ready
+        env:
+          IMPORTER_FUNCTION_NAME: ${{ vars.IMPORTER_FUNCTION_NAME }}
+        run: |
+          if [[ -z "$IMPORTER_FUNCTION_NAME" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Initial infrastructure deployment pending."
+          elif [[ "$IMPORTER_FUNCTION_NAME" == "grundwasser-main-importer" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Unexpected importer function name"
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          name: native-lambda
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          aws-region: eu-north-1
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+      - name: Update private station selection
+        if: steps.ready.outputs.ready == 'true'
+        env:
+          STATION_IDS: ${{ secrets.STATION_IDS }}
+        run: |
+          [[ "$STATION_IDS" =~ ^[0-9]{6}(,[0-9]{6})*$ ]] || { echo "::error::Invalid station configuration"; exit 1; }
+          aws ssm put-parameter --name /grundwasser/main/stations --type SecureString \
+            --value "$STATION_IDS" --overwrite >/dev/null 2>&1 || { echo "::error::Station update failed"; exit 1; }
+      - name: Deploy importer and wait for rollout
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          aws lambda update-function-code --function-name grundwasser-main-importer \
+            --zip-file fileb://function.zip --query LastUpdateStatus --output text
+          aws lambda wait function-updated-v2 --function-name grundwasser-main-importer

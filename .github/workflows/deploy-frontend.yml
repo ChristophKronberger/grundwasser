@@ -1,0 +1,59 @@
+name: Deploy frontend
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+
+permissions:
+  contents: read
+
+concurrency: groundwater-frontend
+jobs:
+  frontend:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: frontend
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build static site
+        run: |
+          test -f frontend/package-lock.json || { echo "::error::Missing frontend/package-lock.json"; exit 1; }
+          cd frontend
+          npm ci
+          npm run build
+          cd dist
+          test -s index.html
+          zip -qr "$RUNNER_TEMP/site.zip" .
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: eu-north-1
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+      - name: Publish and verify deployment
+        env:
+          APP_ID: ${{ vars.AMPLIFY_APP_ID }}
+        run: |
+          target=(--app-id "${APP_ID:?}" --branch-name main)
+          deployment=$(aws amplify create-deployment "${target[@]}" --output json)
+          job=$(jq -er '.jobId' <<< "$deployment")
+          url=$(jq -er '.zipUploadUrl' <<< "$deployment")
+          curl --fail --silent --upload-file "$RUNNER_TEMP/site.zip" "$url" --output /dev/null
+          aws amplify start-deployment "${target[@]}" --job-id "$job" --output json >/dev/null
+          while true; do
+            status=$(aws amplify get-job "${target[@]}" --job-id "$job" --query job.summary.status --output text)
+            case "$status" in
+              SUCCEED) exit 0 ;;
+              PENDING|PROVISIONING|RUNNING|CREATED) sleep 10 ;;
+              *) echo "::error::Deployment status $status"; exit 1 ;;
+            esac
+          done

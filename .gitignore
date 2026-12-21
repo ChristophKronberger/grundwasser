@@ -1,0 +1,9 @@
+backend/target/
+.env
+.env.*
+*.zrxp
+*.csv
+Stammdaten-*.txt
+node_modules/
+.amplify/
+cdk.out/
