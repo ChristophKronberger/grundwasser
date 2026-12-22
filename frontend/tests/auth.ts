@@ -2,11 +2,11 @@ import { expect, type Page } from '@playwright/test';
 
 export const endpoint = 'https://cognito-idp.eu-north-1.amazonaws.com/';
 export async function mockAuth(page: Page) {
-  const mock = { first: false, reject: false, calls: [] as string[] };
+  const mock = { first: false, reject: false, failure: "NotAuthorizedException", calls: [] as string[] };
   await page.route(endpoint + '**', async route => {
     const action = route.request().headers()['x-amz-target']?.split('.').pop() ?? '';
     mock.calls.push(action);
-    if (mock.reject) return route.fulfill({ status:400, json:{ __type:'NotAuthorizedException' } });
+    if (mock.reject) return route.fulfill({ status:400, json:{ __type:mock.failure } });
     if (action === 'ForgotPassword') return route.fulfill({json:{CodeDeliveryDetails:{DeliveryMedium:'EMAIL'}}});
     if (action === 'ConfirmForgotPassword' || action === 'RevokeToken') return route.fulfill({json:{}});
     if (action === 'InitiateAuth' && mock.first) return route.fulfill({json:{

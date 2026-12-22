@@ -49,6 +49,6 @@ AUTH-01 bis AUTH-07 prüft tests/auth.spec.ts mit simulierten Antworten, einschl
 
 Die Browserprüfungen liefen mit Chromium/Google Chrome bei 360 × 800 und 1280 × 800 CSS-Pixeln, jeweils im hellen und dunklen Modus. Die Übersicht wurde zusätzlich anhand der erzeugten Screenshots überprüft.
 
-Ergebnis der Abschlussprüfung: 6 Unit-/Komponententests und 17 Browsertests erfolgreich, Typprüfung mit 0 Fehlern und 0 Warnungen, statischer Build erfolgreich, OpenSpec-Validierung erfolgreich.
+Ergebnis der Abschlussprüfung: 6 Unit-/Komponententests und 23 Browsertests erfolgreich, Typprüfung mit 0 Fehlern und 0 Warnungen, statischer Build erfolgreich, OpenSpec-Validierung erfolgreich.
 
 Abhängigkeiten: SvelteKit 3.6.0 und Vitest 4.1.12 wurden gewählt, um die direkt gemeldeten Schwachstellen älterer Versionen zu beheben. Das Online-npm-Audit meldet weiterhin fünf transitive Befunde (vier niedrig, einen hoch) in der von Bits UI mitgebrachten SvelteKit-2-Abhängigkeitskette. Der hohe Befund betrifft serverseitige Remote-Formularverarbeitung, die diese rein statische Demo nicht verwendet. Bei Erweiterung um eine API oder serverseitige Verarbeitung erneut prüfen.

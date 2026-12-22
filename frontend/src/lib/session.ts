@@ -3,6 +3,12 @@ import { Amplify } from 'aws-amplify';
 import { fetchAuthSession, signOut } from 'aws-amplify/auth';
 
 export const session = writable<'checking' | 'open' | 'login' | 'error' | 'config'>('checking');
+// Amplify clears tokens for these permanent failures but can still throw.
+const invalidSession = new Set([
+  'NotAuthorizedException', 'TokenRevokedException', 'UserNotFoundException',
+  'PasswordResetRequiredException', 'UserNotConfirmedException', 'RefreshTokenReuseException'
+]);
+
 let timer: number | undefined;
 let revision = 0;
 let leaving = false;
@@ -24,8 +30,9 @@ export async function checkSession() {
       session.set('checking');
       void checkSession();
     }, remaining);
-  } catch {
-    if (current === revision) session.set('error');
+  } catch (error) {
+    if (current !== revision) return;
+    session.set(error instanceof Error && invalidSession.has(error.name) ? 'login' : 'error');
   }
 }
 

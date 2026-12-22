@@ -75,3 +75,25 @@ test('AUTH-07 ohne Konfiguration kein Gastzugang', async ({page})=>{
   await expect(page.getByRole('alert')).toContainText('nicht eingerichtet');
   await expect(page.locator('nav,main')).toHaveCount(0);
 });
+
+for (const failure of ['UserNotFoundException', 'TokenRevokedException', 'PasswordResetRequiredException',
+  'UserNotConfirmedException', 'RefreshTokenReuseException', 'LimitExceededException']) {
+  test('AUTH-06 Sitzung nach ' + failure, async ({page}) => {
+    const auth = await mockAuth(page);
+    await page.clock.install();
+    await page.goto('/analyse/');
+    await login(page);
+    await expect(page.locator('nav')).toBeVisible();
+    auth.failure = failure;
+    auth.reject = true;
+    await page.clock.fastForward(3601000);
+    if (failure === 'LimitExceededException') {
+      await expect(page.getByRole('button', {name:'Erneut versuchen'})).toBeVisible();
+    } else {
+      await expect(page.getByLabel('E-Mail')).toBeVisible();
+      await page.reload();
+      await expect(page.getByLabel('E-Mail')).toBeVisible();
+    }
+    await expect(page.locator('nav,main')).toHaveCount(0);
+  });
+}
