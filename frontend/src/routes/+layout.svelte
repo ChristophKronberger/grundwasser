@@ -1,0 +1,51 @@
+<script lang="ts">
+  import '../app.css';
+  import { page } from '$app/state';
+  import { House, List, MapPin, ChartNoAxesCombined, Settings } from 'lucide-svelte';
+  let { children } = $props();
+  const links = [
+    { href: '/', label: 'Übersicht', icon: House },
+    { href: '/messungen/', label: 'Messungen', icon: List },
+    { href: '/messstellen/', label: 'Messstellen', icon: MapPin },
+    { href: '/analyse/', label: 'Analyse', icon: ChartNoAxesCombined },
+    { href: '/einstellungen/', label: 'Einstellungen', short: 'Einst.', icon: Settings }
+  ];
+</script>
+<aside>
+  <a class="brand" href="/">
+    <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="var(--accent)"/><path d="M10 8v20h16V8M10 21q4-4 8 0t8 0" fill="none" stroke="var(--surface)" stroke-width="2.5" stroke-linecap="round"/></svg>
+    <span>Pegel</span>
+  </a>
+  <nav aria-label="Hauptnavigation">
+    {#each links as link}
+      <a href={link.href} aria-label={link.label} aria-current={page.url.pathname === link.href ? 'page' : undefined}>
+        <link.icon size={21} strokeWidth={1.8} /><span class="mobile-label">{link.short ?? link.label}</span><span class="desktop-label">{link.label}</span>
+      </a>
+    {/each}
+  </nav>
+</aside>
+<main>
+  <header><span class="demo">Demo · Beispieldaten</span></header>
+  {@render children()}
+</main>
+<style>
+  aside { background: var(--surface); }
+  .brand { display:flex; gap:10px; align-items:center; font-size:1.55rem; font-weight:750; letter-spacing:-.04em; padding:16px 20px; }
+  nav { position:fixed; z-index:10; bottom:0; left:0; right:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); padding:6px 4px calc(6px + env(safe-area-inset-bottom)); background:var(--surface); border-top:1px solid var(--line); }
+  nav a { min-height:56px; min-width:44px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:4px; font-size:clamp(.65rem,2.7vw,.9rem); border-radius:10px; color:var(--muted); }
+  .desktop-label { display:none; }
+  nav a[aria-current] { color:var(--accent); font-weight:700; background:var(--tint); box-shadow:inset 0 -3px var(--accent); }
+  main { max-width:1440px; margin:auto; padding:8px 16px calc(96px + env(safe-area-inset-bottom)); }
+  header { display:flex; justify-content:flex-end; margin-bottom:18px; }
+  .demo { color:var(--accent); background:var(--tint); border-radius:8px; padding:6px 10px; font-size:.8rem; font-weight:650; }
+  @media(min-width:768px) {
+    aside { position:fixed; inset:0 auto 0 0; width:220px; border-right:1px solid var(--line); }
+    .brand { padding:32px 24px; }
+    .desktop-label { display:inline; }
+    .mobile-label { display:none; }
+    nav { position:static; display:flex; flex-direction:column; padding:12px; gap:5px; border:0; }
+    nav a { flex-direction:row; justify-content:flex-start; padding:12px; gap:12px; font-size:.95rem; }
+    nav a[aria-current] { box-shadow:inset 3px 0 var(--accent); }
+    main { margin-left:220px; padding:32px clamp(24px,4vw,64px) 48px; }
+  }
+</style>
