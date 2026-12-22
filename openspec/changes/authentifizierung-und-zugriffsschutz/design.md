@@ -1,6 +1,6 @@
 # Design
 
-Status **Bereit**. Keine offenen Fragen für diesen Umfang.
+Status **Umgesetzt**. Keine offenen Fragen für diesen Umfang.
 
 ## Context
 

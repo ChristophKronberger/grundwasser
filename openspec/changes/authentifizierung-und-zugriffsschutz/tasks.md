@@ -30,6 +30,6 @@
 - [x] 4.4 Statische Dateien und Netzwerkanfragen auf private Inhalte und fremde Ziele prüfen (FE-02).
 - [x] 4.5 Architektur, lokale Tests, Kontoeinrichtung und Rollout dokumentieren.
 - [x] 4.6 Stack bereitstellen und öffentliche IDs im GitHub-Environment setzen.
-- [ ] 4.7 Mit synthetischem Testkonto Selbstregistrierung, Erstanmeldung und Passwortreset in Cognito prüfen.
-- [ ] 4.8 Frontend über CI ausrollen und anonymen Direktzugriff sowie Anmeldung und Abmeldung am Handy prüfen.
-- [ ] 4.9 Nachweise ohne personenbezogene Daten dokumentieren und OpenSpec strikt validieren.
+- [x] 4.7 Mit synthetischem Testkonto Selbstregistrierung, Erstanmeldung und Passwortreset in Cognito prüfen.
+- [x] 4.8 Frontend über CI ausrollen und anonymen Direktzugriff sowie Anmeldung und Abmeldung am Handy prüfen.
+- [x] 4.9 Nachweise ohne personenbezogene Daten dokumentieren und OpenSpec strikt validieren.
