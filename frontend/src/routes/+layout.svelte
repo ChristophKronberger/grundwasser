@@ -1,5 +1,9 @@
 <script lang="ts">
   import '../app.css';
+  import { onMount } from 'svelte';
+  import Login from '$lib/Login.svelte';
+  import { session, startSession, checkSession } from '$lib/session';
+  onMount(startSession);
   import { page } from '$app/state';
   import { House, List, MapPin, ChartNoAxesCombined, Settings } from 'lucide-svelte';
   let { children } = $props();
@@ -11,6 +15,8 @@
     { href: '/einstellungen/', label: 'Einstellungen', short: 'Einst.', icon: Settings }
   ];
 </script>
+<svelte:head><title>Anmelden | Pegel</title></svelte:head>
+{#if $session === 'open'}
 <aside>
   <a class="brand" href="/">
     <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="var(--accent)"/><path d="M10 8v20h16V8M10 21q4-4 8 0t8 0" fill="none" stroke="var(--surface)" stroke-width="2.5" stroke-linecap="round"/></svg>
@@ -28,6 +34,20 @@
   <header><span class="demo">Demo · Beispieldaten</span></header>
   {@render children()}
 </main>
+{:else}
+
+  <div class="grid min-h-dvh place-items-center p-5">
+    {#if $session === 'login'}
+      <Login />
+    {:else if $session === 'config'}
+      <p role="alert">Die Anmeldung ist nicht eingerichtet.</p>
+    {:else if $session === 'error'}
+      <div role="alert">Sitzung konnte nicht geprüft werden. <button onclick={checkSession}>Erneut versuchen</button></div>
+    {:else}
+      <p role="status">Pegel wird geladen …</p>
+    {/if}
+  </div>
+{/if}
 <style>
   aside { background: var(--surface); }
   .brand { display:flex; gap:10px; align-items:center; font-size:1.55rem; font-weight:750; letter-spacing:-.04em; padding:16px 20px; }

@@ -27,7 +27,11 @@ jobs:
         with:
           node-version: 22
       - name: Build static site
+        env:
+          PUBLIC_POOL_ID: ${{ vars.PUBLIC_POOL_ID }}
+          PUBLIC_CLIENT_ID: ${{ vars.PUBLIC_CLIENT_ID }}
         run: |
+          node infra/check-auth.mjs
           test -f frontend/package-lock.json || { echo "::error::Missing frontend/package-lock.json"; exit 1; }
           cd frontend
           npm ci

@@ -1,4 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { mockAuth, login } from "./auth";
+test.beforeEach(async ({page}) => {
+  await mockAuth(page);
+  await page.goto("/");
+  await login(page);
+  await expect(page.locator("nav")).toBeVisible();
+});
 const routes = ['/', '/messungen/', '/messstellen/', '/analyse/', '/einstellungen/'];
 for (const viewport of [{width:360,height:800},{width:1280,height:800}]) {
   for (const colorScheme of ['light','dark'] as const) {
