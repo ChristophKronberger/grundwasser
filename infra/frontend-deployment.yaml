@@ -32,10 +32,10 @@ Resources:
                 Action:
                   - amplify:CreateDeployment
                   - amplify:StartDeployment
-                  - amplify:GetJob
-                Resource:
-                  - !Sub arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${AppId}/branches/main
-                  - !Sub arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${AppId}/branches/main/jobs/*
+                Resource: !Sub arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${AppId}/branches/main/deployments/*
+              - Effect: Allow
+                Action: amplify:GetJob
+                Resource: !Sub arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${AppId}/branches/main/jobs/*
 Outputs:
   DeploymentRoleArn:
     Value: !GetAtt DeploymentRole.Arn
