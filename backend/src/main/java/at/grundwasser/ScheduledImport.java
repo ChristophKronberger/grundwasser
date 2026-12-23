@@ -16,6 +16,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.ssm.SsmClient;
 import static software.amazon.awssdk.services.dynamodb.model.AttributeValue.*;
 
+@jakarta.inject.Named("scheduled-import")
 public final class ScheduledImport implements RequestStreamHandler {
     private static final ZoneOffset MEZ = ZoneOffset.ofHours(1);
     private final String table = System.getenv("SERIES_TABLE");

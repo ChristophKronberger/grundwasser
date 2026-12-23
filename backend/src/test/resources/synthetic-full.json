@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "brunnenId": "TEST-BRUNNEN-1",
+  "zustaende": [
+    {
+      "gueltigAb": "2030-01-01",
+      "grund": "Erstaufnahme vor Umbau",
+      "bauart": "Schachtbrunnen",
+      "material": "Betonringe",
+      "messpunktId": "MP-1",
+      "messpunktBeschreibung": "Oberkante Schachtring Nord",
+      "tiefe": {
+        "qualitaet": "geschaetzt",
+        "wert": 7.0
+      },
+      "pumpenoberkante": {
+        "qualitaet": "gemessen",
+        "wert": 5.7
+      },
+      "ansaugkante": {
+        "qualitaet": "geschaetzt",
+        "min": 5.9,
+        "max": 6.2
+      },
+      "innendurchmesser": {
+        "qualitaet": "gemessen",
+        "wert": 1.0
+      },
+      "seehoehe": {
+        "qualitaet": "geschaetzt",
+        "wert": 310.5,
+        "bezug": "m ü.A."
+      },
+      "hoeheUeberGelaende": {
+        "qualitaet": "gemessen",
+        "wert": 0.45
+      },
+      "standort": {
+        "lat": 0.0,
+        "lon": 0.0,
+        "bezug": "WGS84"
+      }
+    },
+    {
+      "gueltigAb": "2032-03-01",
+      "grund": "Umbau und Nachmessung",
+      "bauart": "Schachtbrunnen",
+      "material": "Betonringe",
+      "messpunktId": "MP-2",
+      "messpunktBeschreibung": "Neuer Edelstahldeckel Oberkante",
+      "tiefe": {
+        "qualitaet": "gemessen",
+        "wert": 8.0
+      },
+      "pumpenoberkante": {
+        "qualitaet": "gemessen",
+        "wert": 6.5
+      },
+      "ansaugkante": {
+        "qualitaet": "gemessen",
+        "wert": 6.8
+      },
+      "innendurchmesser": {
+        "qualitaet": "gemessen",
+        "wert": 1.0
+      },
+      "seehoehe": {
+        "qualitaet": "gemessen",
+        "wert": 310.65,
+        "bezug": "m ü.A."
+      },
+      "hoeheUeberGelaende": {
+        "qualitaet": "gemessen",
+        "wert": 0.6
+      },
+      "standort": {
+        "lat": 0.0,
+        "lon": 0.0,
+        "bezug": "WGS84"
+      }
+    }
+  ]
+}

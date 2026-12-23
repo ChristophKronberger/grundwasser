@@ -1,0 +1,82 @@
+name: Deploy well profile
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'release/pegel-api']
+    paths:
+      - 'backend/pom.xml'
+      - 'backend/src/main/resources/**'
+      - 'backend/src/main/java/at/grundwasser/Well*.java'
+      - 'backend/src/main/java/at/grundwasser/S3WellStore.java'
+      - 'backend/src/test/java/at/grundwasser/Well*.java'
+      - 'backend/src/test/java/at/grundwasser/S3WellStoreTest.java'
+      - 'backend/src/main/java/at/grundwasser/*Measurement*.java'
+      - 'backend/src/main/java/at/grundwasser/UsableWater.java'
+      - '.github/workflows/deploy-well-profile.yml'
+
+permissions:
+  contents: read
+
+concurrency: groundwater-well-profile
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        handler: [well-profile, measurements]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Verify and build native Lambda
+        run: |
+          mvn -B -f backend/pom.xml verify -Dquarkus.lambda.handler=${{ matrix.handler }} -Dnative -Dquarkus.native.container-build=true
+          unzip -tq backend/target/function.zip
+          mv backend/target/function.zip backend/target/${{ matrix.handler }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.handler }}
+          path: backend/target/${{ matrix.handler }}.zip
+          retention-days: 7
+          if-no-files-found: error
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: well-profile
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check infrastructure readiness
+        id: ready
+        env:
+          FUNCTION_NAME: ${{ vars.WELL_FUNCTION_NAME }}
+        run: |
+          case "$FUNCTION_NAME" in
+            grundwasser-main-well-profile) echo "ready=true" >> "$GITHUB_OUTPUT" ;;
+            "") echo "ready=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::Unexpected profile function name"; exit 1 ;;
+          esac
+      - uses: actions/download-artifact@v4
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          pattern: native-*
+          merge-multiple: true
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          aws-region: eu-north-1
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+      - name: Update profile Lambda
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          aws lambda update-function-code --function-name grundwasser-main-well-profile --zip-file fileb://well-profile.zip --query LastUpdateStatus --output text
+          aws lambda wait function-updated --function-name grundwasser-main-well-profile
+          aws lambda update-function-code --function-name grundwasser-main-measurements --zip-file fileb://measurements.zip --query LastUpdateStatus --output text
+          aws lambda wait function-updated --function-name grundwasser-main-measurements

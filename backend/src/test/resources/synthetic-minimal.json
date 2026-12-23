@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "brunnenId": "TEST-BRUNNEN-1",
+  "zustaende": [
+    {
+      "gueltigAb": "2030-01-01",
+      "grund": "Erstaufnahme",
+      "bauart": "Schachtbrunnen",
+      "messpunktId": "MP-1",
+      "messpunktBeschreibung": "Oberkante Schachtring Nord",
+      "tiefe": {
+        "qualitaet": "gemessen",
+        "wert": 8.0
+      }
+    }
+  ]
+}
