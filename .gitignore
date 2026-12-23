@@ -7,3 +7,4 @@ Stammdaten-*.txt
 node_modules/
 .amplify/
 cdk.out/
+backend/*/target/

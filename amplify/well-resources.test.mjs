@@ -64,7 +64,7 @@ test("public importer stack has zero permissions on well profile bucket", () => 
 
 test("profile API protects both routes and limits CORS and storage", () => {
   const stack = new Stack(new App(), "TestProfile");
-  addWellResources(stack, "backend/target/function.zip");
+  addWellResources(stack, "backend/lambda/target/function.zip");
   const template = Template.fromStack(stack);
   for (const method of ["GET", "PUT"]) {
     template.hasResourceProperties("AWS::ApiGatewayV2::Route", {

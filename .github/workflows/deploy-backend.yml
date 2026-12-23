@@ -5,14 +5,12 @@ on:
     branches: [main]
     paths:
       - 'backend/pom.xml'
-      - 'backend/src/main/resources/**'
-      - 'backend/src/main/java/at/grundwasser/Archive.java'
-      - 'backend/src/main/java/at/grundwasser/Importer.java'
-      - 'backend/src/main/java/at/grundwasser/Observation.java'
-      - 'backend/src/main/java/at/grundwasser/ScheduledImport.java'
-      - 'backend/src/main/java/at/grundwasser/SeriesView.java'
-      - 'backend/src/main/java/at/grundwasser/Sources.java'
-      - 'backend/src/main/java/at/grundwasser/Stations.java'
+      - 'backend/core/pom.xml'
+      - 'backend/lambda/pom.xml'
+      - 'backend/lambda/src/main/resources/**'
+      - 'backend/core/src/main/resources/**'
+      - 'backend/core/src/main/java/at/grundwasser/importer/**'
+      - 'backend/lambda/src/main/java/at/grundwasser/lambda/importer/**'
       - 'amplify/import-resources.ts'
       - 'package*.json'
       - 'tsconfig.json'
@@ -40,14 +38,14 @@ jobs:
       - name: Build and verify native Lambda package
         run: |
           mvn -B -f backend/pom.xml verify -Dnative -Dquarkus.native.container-build=true
-          unzip -tq backend/target/function.zip
+          unzip -tq backend/lambda/target/function.zip
           npm ci
           npm run typecheck
           npm run test:infra
       - uses: actions/upload-artifact@v4
         with:
           name: native-lambda
-          path: backend/target/function.zip
+          path: backend/lambda/target/function.zip
           if-no-files-found: error
           retention-days: 7
 

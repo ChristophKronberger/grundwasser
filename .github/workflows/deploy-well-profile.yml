@@ -5,13 +5,13 @@ on:
     branches: [main, 'release/pegel-api']
     paths:
       - 'backend/pom.xml'
-      - 'backend/src/main/resources/**'
-      - 'backend/src/main/java/at/grundwasser/Well*.java'
-      - 'backend/src/main/java/at/grundwasser/S3WellStore.java'
-      - 'backend/src/test/java/at/grundwasser/Well*.java'
-      - 'backend/src/test/java/at/grundwasser/S3WellStoreTest.java'
-      - 'backend/src/main/java/at/grundwasser/*Measurement*.java'
-      - 'backend/src/main/java/at/grundwasser/UsableWater.java'
+      - 'backend/core/pom.xml'
+      - 'backend/lambda/pom.xml'
+      - 'backend/lambda/src/main/resources/**'
+      - 'backend/core/src/main/resources/**'
+      - 'backend/core/src/main/java/at/grundwasser/well/**'
+      - 'backend/core/src/main/java/at/grundwasser/measurements/**'
+      - 'backend/lambda/src/main/java/at/grundwasser/lambda/http/**'
       - '.github/workflows/deploy-well-profile.yml'
 
 permissions:
@@ -36,12 +36,12 @@ jobs:
       - name: Verify and build native Lambda
         run: |
           mvn -B -f backend/pom.xml verify -Dquarkus.lambda.handler=${{ matrix.handler }} -Dnative -Dquarkus.native.container-build=true
-          unzip -tq backend/target/function.zip
-          mv backend/target/function.zip backend/target/${{ matrix.handler }}.zip
+          unzip -tq backend/lambda/target/function.zip
+          mv backend/lambda/target/function.zip backend/lambda/target/${{ matrix.handler }}.zip
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.handler }}
-          path: backend/target/${{ matrix.handler }}.zip
+          path: backend/lambda/target/${{ matrix.handler }}.zip
           retention-days: 7
           if-no-files-found: error
   deploy:
