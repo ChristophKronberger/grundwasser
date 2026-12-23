@@ -4,8 +4,16 @@ on:
   push:
     branches: [main]
     paths:
-      - 'backend/**'
-      - 'amplify/**'
+      - 'backend/pom.xml'
+      - 'backend/src/main/resources/**'
+      - 'backend/src/main/java/at/grundwasser/Archive.java'
+      - 'backend/src/main/java/at/grundwasser/Importer.java'
+      - 'backend/src/main/java/at/grundwasser/Observation.java'
+      - 'backend/src/main/java/at/grundwasser/ScheduledImport.java'
+      - 'backend/src/main/java/at/grundwasser/SeriesView.java'
+      - 'backend/src/main/java/at/grundwasser/Sources.java'
+      - 'backend/src/main/java/at/grundwasser/Stations.java'
+      - 'amplify/import-resources.ts'
       - 'package*.json'
       - 'tsconfig.json'
       - '.github/workflows/deploy-backend.yml'
@@ -16,7 +24,7 @@ permissions:
 concurrency: groundwater-backend
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[private-api-only]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

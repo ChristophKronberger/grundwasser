@@ -5,7 +5,7 @@ import { addImportResources } from "./import-resources.ts";
 
 test("private archive, limited importer role and hourly schedule", () => {
   const stack = new Stack(new App(), "TestImport");
-  addImportResources(stack, "backend/target/function.zip");
+  addImportResources(stack, "amplify");
   const template = Template.fromStack(stack);
   template.hasResourceProperties("AWS::S3::Bucket", {
     PublicAccessBlockConfiguration: {

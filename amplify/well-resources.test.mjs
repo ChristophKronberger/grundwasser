@@ -1,0 +1,126 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { App, Stack } from "aws-cdk-lib";
+import { Match, Template } from "aws-cdk-lib/assertions";
+import { addImportResources } from "./import-resources.ts";
+import { addWellResources, WELL_PROFILE_KEY } from "./well-resources.ts";
+
+test("well profile bucket enforces encryption, versioning, public block and retain", () => {
+  const stack = new Stack(new App(), "TestWell");
+  addWellResources(stack);
+  const template = Template.fromStack(stack);
+
+  template.hasResourceProperties("AWS::S3::Bucket", {
+    PublicAccessBlockConfiguration: {
+      BlockPublicAcls: true,
+      BlockPublicPolicy: true,
+      IgnorePublicAcls: true,
+      RestrictPublicBuckets: true,
+    },
+    BucketEncryption: Match.anyValue(),
+    VersioningConfiguration: { Status: "Enabled" },
+  });
+  template.hasResource("AWS::S3::Bucket", {
+    DeletionPolicy: "Retain",
+    UpdateReplacePolicy: "Retain",
+  });
+});
+
+test("well access role grants neutral-key read/version/write without delete permissions", () => {
+  const stack = new Stack(new App(), "TestWellRole");
+  addWellResources(stack);
+  const template = Template.fromStack(stack);
+
+  const policies = Object.values(template.findResources("AWS::IAM::Policy"));
+  assert.equal(policies.length, 1);
+  const statements = policies[0].Properties.PolicyDocument.Statement;
+
+  const actions = statements.flatMap((s) => (Array.isArray(s.Action) ? s.Action : [s.Action]));
+  assert.deepEqual(
+    actions.slice().sort(),
+    ["s3:GetObject", "s3:GetObjectVersion", "s3:ListBucketVersions", "s3:PutObject"].sort(),
+  );
+  assert.equal(actions.some((a) => a.includes("Delete")), false);
+
+  const objStmt = statements.find((s) => Array.isArray(s.Action) && s.Action.includes("s3:PutObject"));
+  assert.equal(JSON.stringify(objStmt.Resource).includes(WELL_PROFILE_KEY), true);
+});
+
+test("public importer stack has zero permissions on well profile bucket", () => {
+  const app = new App();
+  const importStack = new Stack(app, "TestImport");
+  addImportResources(importStack, "amplify");
+  const wellStack = new Stack(app, "TestWell");
+  addWellResources(wellStack);
+
+  const importTemplate = Template.fromStack(importStack);
+  const importPolicies = Object.values(importTemplate.findResources("AWS::IAM::Policy"));
+  const serialized = JSON.stringify(importPolicies);
+  assert.equal(serialized.includes(WELL_PROFILE_KEY), false);
+  assert.equal(serialized.includes("WellProfileBucket"), false);
+  assert.equal(serialized.includes("s3:GetObject"), false);
+  assert.equal(serialized.includes("s3:ListBucketVersions"), false);
+});
+
+test("profile API protects both routes and limits CORS and storage", () => {
+  const stack = new Stack(new App(), "TestProfile");
+  addWellResources(stack, "backend/target/function.zip");
+  const template = Template.fromStack(stack);
+  for (const method of ["GET", "PUT"]) {
+    template.hasResourceProperties("AWS::ApiGatewayV2::Route", {
+      RouteKey: method + " /well",
+      AuthorizationType: "JWT",
+      AuthorizerId: Match.anyValue(),
+    });
+  }
+  template.hasResourceProperties("AWS::ApiGatewayV2::Api", {
+    CorsConfiguration: {
+      AllowOrigins: ["{{resolve:ssm:/grundwasser/main/well/pegel-origin}}"],
+      ExposeHeaders: ["ETag"],
+      AllowMethods: ["GET", "PUT"],
+      AllowHeaders: ["authorization", "content-type", "if-match", "if-none-match"],
+    },
+  });
+  template.hasResourceProperties("AWS::ApiGatewayV2::Authorizer", {
+    AuthorizerType: "JWT",
+    JwtConfiguration: {
+      Audience: ["{{resolve:ssm:/grundwasser/main/well/cognito-client}}"],
+      Issuer: "{{resolve:ssm:/grundwasser/main/well/cognito-issuer}}",
+    },
+  });
+  template.hasResourceProperties("AWS::Lambda::Function", {
+    FunctionName: "grundwasser-main-well-profile",
+    Environment: { Variables: { WELL_OWNER_SUB: "{{resolve:ssm:/grundwasser/main/well/owner-sub}}" } },
+  });
+  const policies = Object.values(template.findResources("AWS::IAM::Policy"));
+  const functionPolicy = policies.find(p => JSON.stringify(p).includes("s3:ListBucket\""));
+  assert.ok(functionPolicy);
+  const statements = functionPolicy.Properties.PolicyDocument.Statement;
+  assert.equal(statements.length, 2);
+  assert.ok(JSON.stringify(statements).includes(WELL_PROFILE_KEY));
+  assert.equal(JSON.stringify(statements).includes("s3:Delete"), false);
+});
+
+test("measurement API uses JWT and cannot modify the profile", async () => {
+  const { addManualMeasurementResources } = await import("./manual-measurement-resources.ts");
+  const app = new App();
+  const bucket = addManualMeasurementResources(new Stack(app,"Series"));
+  const stack = new Stack(app,"PrivateApi");
+  addWellResources(stack, "amplify", {bucket, packagePath:"amplify"});
+  const template = Template.fromStack(stack);
+  for (const method of ["GET","PUT"]) {
+    template.hasResourceProperties("AWS::ApiGatewayV2::Route", {
+      RouteKey: method+" /measurements", AuthorizationType:"JWT", AuthorizerId:Match.anyValue()
+    });
+  }
+  const policy = Object.values(template.findResources("AWS::IAM::Policy"))
+    .find(p => JSON.stringify(p).includes("measurements/daily.json"));
+  assert.ok(policy);
+  const statements = policy.Properties.PolicyDocument.Statement;
+  const writes = statements.filter(s => JSON.stringify(s.Action).includes("s3:PutObject"));
+  assert.equal(writes.length,1);
+  assert.match(JSON.stringify(writes), /measurements\/daily.json/);
+  assert.ok(!JSON.stringify(writes).includes(WELL_PROFILE_KEY));
+  assert.ok(JSON.stringify(statements).includes(WELL_PROFILE_KEY));
+  assert.ok(!JSON.stringify(statements).includes("Delete"));
+});

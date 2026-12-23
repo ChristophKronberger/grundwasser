@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test:infra": "node --experimental-strip-types --test amplify/import-resources.test.mjs"
+    "test:infra": "node --experimental-strip-types --test amplify/import-resources.test.mjs amplify/well-resources.test.mjs amplify/manual-measurement-resources.test.mjs"
   },
   "devDependencies": {
     "@aws-amplify/backend": "1.25.1",

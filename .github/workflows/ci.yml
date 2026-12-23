@@ -28,6 +28,11 @@ jobs:
       - name: Verify importer
         if: hashFiles('backend/pom.xml') != ''
         run: mvn -B -f backend/pom.xml verify
+      - name: Verify well profile handler
+        if: hashFiles('backend/pom.xml') != ''
+        run: mvn -B -f backend/pom.xml verify -Dquarkus.lambda.handler=well-profile
+      - name: Verify measurements handler
+        run: mvn -B -f backend/pom.xml verify -Dquarkus.lambda.handler=measurements
       - name: Check infrastructure
         if: hashFiles('package.json') != ''
         run: |
