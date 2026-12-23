@@ -155,3 +155,32 @@ test('MP-10 verspätete Messantwort nach Abmeldung bleibt unsichtbar', async ({p
   await expect(page.locator('article,main')).toHaveCount(0);
   expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage,location.href]))).not.toContain('9.876543');
 });
+
+test('PU-01/02 Tauchpumpe bleibt bei sinkendem Wasser am Schacht verankert', async ({page}) => {
+  await page.setViewportSize({width:360,height:800});
+  await mockAuth(page);
+  const db = await mockMeasurements(page);
+  db.rows = [sample('2032-06-08',60)];
+  await page.goto('/');
+  await login(page);
+  const diagram = page.getByRole('img',{name:/Schematischer unterer Schacht/});
+  const pump = diagram.locator('[data-part=pump]');
+  await expect(pump).toBeVisible();
+  const top = await pump.getAttribute('transform');
+  const body = pump.locator('g').first();
+  const size = await body.getAttribute('transform');
+  await diagram.evaluate(el => el.scrollIntoView({block:"center",behavior:"instant"}));
+  await diagram.screenshot({path:'test-results/pump.png'});
+  db.rows = [sample('2032-06-08',0)];
+  await page.reload();
+  await expect(diagram).toHaveAccessibleName(/Wassersäule 60 cm/);
+  await expect(pump).toHaveAttribute('transform',top!);
+  await expect(body).toHaveAttribute('transform',size!);
+  await expect(diagram.getByText('Ansaugung')).toBeVisible();
+  await diagram.evaluate(el => el.scrollIntoView({block:"center",behavior:"instant"}));
+  await diagram.screenshot({path:'test-results/pump-low.png'});
+  db.rows[0].pumpCoverCm = null;
+  await page.reload();
+  await expect(diagram.getByText('Ansaugung')).toBeVisible();
+  await expect(pump).toHaveCount(0);
+});

@@ -15,3 +15,14 @@ it('kennzeichnet geschätzte Wassersäule und unbekannte Pumpenposition', () => 
   expect(diagram).not.toContain('>Pumpe<');
   expect(diagram).not.toContain('>Ansaugung<');
 });
+
+it('PU-02 zeigt bei Intervallen und widersprüchlicher Lage keinen Pumpenkörper', () => {
+  const cm = (min:number) => ({min,max:min,estimated:false,interval:false});
+  for (const pumpCoverCm of [{...cm(10),max:30,interval:true}, cm(80)]) {
+    const reading = {date:'2032-05-01',time:'12:00',depthM:'6.25',waterCm:cm(120),
+      usableCm:cm(60),changeCm:null,pumpCoverCm,suctionCoverCm:cm(60),reasonCode:null};
+    const diagram = render(Well, { props: { reading } }).body;
+    expect(diagram).not.toContain('data-part="pump"');
+    expect(diagram).toContain('>Ansaugung<');
+  }
+});
