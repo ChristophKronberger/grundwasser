@@ -2,7 +2,7 @@
 
 ## Context
 
-Das [Importvorhaben](proposal.md) verbindet historische Reihen mit rollierenden Exporten. Die [Quellenübersicht](../../../docs/data-sources.md) beschreibt ein 48-Stunden-Fenster und ganzjährig UTC+1 für OÖ. Die tatsächliche Abdeckung muss je Quelle überprüft werden.
+Das [Importvorhaben](proposal.md) verbindet historische Reihen mit rollierenden Exporten. Die [Quellenübersicht](../../../../docs/data-sources.md) beschreibt ein 48-Stunden-Fenster und ganzjährig UTC+1 für OÖ. Die tatsächliche Abdeckung muss je Quelle überprüft werden.
 
 ## Goals / Non-Goals
 
@@ -17,7 +17,7 @@ Die eHYD-Historie wird über den offiziellen Download manuell beschafft. Beim lo
 - Vor der Verarbeitung wird jeder Export verlustfrei komprimiert und mit privatem Abrufprotokoll in S3 gesichert. Identische Inhalte können über die Prüfsumme wiederverwendet werden. Jeder Abruf bleibt nachvollziehbar. Das Archiv ermöglicht Neuberechnungen auch nach der Verdichtung.
 - Quelle, Stations- und Reihenkennung, Messgröße, Bezug, Zeitraum und Auflösung identifizieren eine Beobachtung. Nach Einheitenprüfung erzeugen Änderungen an Wert oder Status eine Revision. Beim Wiederaufbau entscheidet die dokumentierte Revisionsfolge unabhängig von der Lesereihenfolge.
 - Die Verdichtung erzeugt aus gültigen Beobachtungen eine neue Fassung für den betroffenen Zeitraum. Erst nach erfolgreicher Prüfung und Veröffentlichung dürfen ersetzte Stundenwerte entfallen. Ein erneuter Lauf nach Abbruch muss denselben Bestand ergeben. Tageswerte enthalten keine Extremwerte.
-- Die [Architektur](../../../docs/architecture.md) legt DynamoDB, S3, Quarkus Native und stündliche Abrufe fest. GitHub Actions baut alle Komponenten. Pull Requests verwenden synthetische Eingaben. Nur Deployments von main nutzen kurzlebige AWS-Rollen über OIDC. Die Stationsauswahl gelangt ausschließlich in die private Backend-Laufzeit.
+- Die [Architektur](../../../../docs/architecture.md) legt DynamoDB, S3, Quarkus Native und stündliche Abrufe fest. GitHub Actions baut alle Komponenten. Pull Requests verwenden synthetische Eingaben. Nur Deployments von main nutzen kurzlebige AWS-Rollen über OIDC. Die Stationsauswahl gelangt ausschließlich in die private Backend-Laufzeit.
 - Die GitHub-Deploymentrolle kann ausschließlich den Code der Importfunktion aktualisieren, ihren Update-Status lesen und den Stationsparameter schreiben. Die AWS-Infrastruktur wird mit der angemeldeten Administratoridentität aus CDK und einem in GitHub Actions gebauten Paket bereitgestellt. So erhält das öffentliche Repository keine dauerhaften IAM- oder CloudFormation-Administrationsrechte.
 
 ### Verdichtung der OÖ-Reihe
@@ -34,4 +34,4 @@ Ein Ausfall über das Exportfenster hinaus kann Lücken hinterlassen. Die Abdeck
 
 ## Open Questions
 
-- Die [Quellenprüfung](../../../docs/data-sources.md) bestätigt Monatsmittel und eine zeitliche Lücke zum OÖ-Export. Vor einem direkten Vergleich die Höhenreferenz der OÖ-Werte klären.
+- Die [Quellenprüfung](../../../../docs/data-sources.md) bestätigt Monatsmittel und eine zeitliche Lücke zum OÖ-Export. Vor einem direkten Vergleich die Höhenreferenz der OÖ-Werte klären.

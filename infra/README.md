@@ -40,3 +40,27 @@ gh variable set PUBLIC_CLIENT_ID --env frontend --body "$PUBLIC_CLIENT_ID"
 Danach Deploy frontend auf main starten. Änderungen an infra allein starten keinen Rollout. Bei Problemen den Pool behalten und das Frontend korrigieren. Vor Freigabe Direktlinks ohne Sitzung und danach Anmeldung, Neuladen und Abmeldung am Smartphone prüfen.
 
 In Cognito den Pool anhand der Pool-ID auswählen und unter Benutzer ein Konto für die zuvor bestätigte Adresse mit Einladung per E-Mail anlegen. Nur bei bestätigtem Besitz die E-Mail als verifiziert markieren. Beim ersten Login innerhalb von sieben Tagen das temporäre Passwort ersetzen. Für die Wiederherstellung dient die verifizierte E-Mail. Keine Kontodaten im Repository, in Stack-Parametern oder in CI hinterlegen.
+
+## Privates Brunnenprofil
+
+Der bestehende `WellConfiguration`-Stack behält den Profil-Bucket. Die API und der Messspeicher liegen im eigenen Stack `grundwasser-private-api`. Vor der erstmaligen Infrastrukturänderung sicherstellen, dass dessen vorhandener `WellProfileBucket` mit Versionierung und Retain erhalten bleibt. Das Objekt `well/profile.json` niemals für Testaufrufe im Produktivkonto verwenden.
+
+Die folgenden Standard-String-Parameter in AWS Systems Manager in eu-north-1 über eine berechtigte Administratorsitzung außerhalb von Git anlegen:
+
+| Parameter | Inhalt |
+| --- | --- |
+| `/grundwasser/main/well/id` | Stabile Brunnenkennung für beide Funktionen und MANUAL_WELL_ID der CSV-CLI. Vorab mit vorhandenem Profil und Messbestand abgleichen. Nur bei leerem Bestand neu vergeben. |
+| `/grundwasser/main/well/owner-sub` | Cognito-Attribut sub des berechtigten Betreibers |
+| `/grundwasser/main/well/cognito-issuer` | Issuer-URL des vorhandenen Pools |
+| `/grundwasser/main/well/cognito-client` | öffentlicher Client des Pools |
+| `/grundwasser/main/well/pegel-origin` | HTTPS-Origin der bestehenden Pegel-App ohne Pfad oder abschließenden Schrägstrich |
+
+Die Stack-Vorlage referenziert die Parameternamen. Den Zugriff auf den Parameter mit der Betreiberkennung auf berechtigte Administratoren/CloudFormation beschränken. Die Kennung darf weder in CI noch im statischen Build erscheinen. Änderungen an Parametern erfordern eine Stack-Aktualisierung der betroffenen Eigenschaften.
+
+Für den ersten Rollout mit Node 22 und installierten Projektabhängigkeiten `node --import tsx amplify/private-api.ts > /tmp/private-api.json` ausführen. Die beiden Artefakte aus Deploy well profile als `pegel-api/<Commit-SHA>/well-profile.zip` und `pegel-api/<Commit-SHA>/measurements.zip` im privaten CDK-Asset-Bucket bereitstellen. Die Vorlage über CloudFormation mit CAPABILITY_IAM und der CDK-Ausführungsrolle ausrollen. ProfileBucket ist der bestehende Profil-Bucket, AssetBucket der CDK-Asset-Bucket und Release die vollständige Commit-SHA. Der Importer bleibt unverändert.
+
+Für Code-Deployments die Rolle aus `infra/well-profile-deployment.yaml` einmalig mit dem GitHub-OIDC-Subject des Environments `well-profile` bereitstellen. Das Environment auf main einschränken und die dortige Variable `AWS_ROLE_ARN` auf die neue Rolle setzen. Nach erfolgreicher API-Bereitstellung die Variable `WELL_FUNCTION_NAME=grundwasser-main-well-profile` setzen. Der Workflow Deploy well profile aktualisiert zuerst die Profilfunktion und danach grundwasser-main-measurements. Die Deployment-Rolle vorab für beide Funktionsnamen aktualisieren. Die Funktion für den öffentlichen Import bleibt separat.
+
+Die URL aus `WellApiUrl` als Environment-Variable `PUBLIC_WELL_API_URL` für frontend setzen. Vor dem Frontend-Deployment mit einem isolierten Stack, eigenem synthetischen Profil und eigenen Testkonten 404 bei fehlendem Profil, Zugriff mit gültigem Betreiber-Access-Token sowie Ablehnung fehlender, abgelaufener, poolfremder und kontofremder Tokens prüfen. Danach Deploy frontend starten und den anonymen Profilzugriff ohne Schreibvorgang prüfen.
+
+Zur Rücknahme die API-Routen oder den Lambda-Zugriff deaktivieren und die letzte funktionierende Frontend-Version veröffentlichen. Der existierende S3-Bucket mit allen Profilversionen und die CLI bleiben erhalten. Zur Wiederherstellung eines älteren Profilstands das CLI-Verfahren aus `docs/brunnenkonfiguration.md` nutzen.

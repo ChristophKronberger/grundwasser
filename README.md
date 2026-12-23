@@ -12,19 +12,21 @@ Dieses Projekt soll die Entwicklung des Grundwasserstands in einer Region Oberö
 
 ## Projektstand
 
-Der lokale Java-Importer verarbeitet eHYD-CSV und OÖ-ZRXP. Die AWS-Infrastruktur für den stündlichen Abruf ist vorbereitet. Der Betrieb in AWS und die Zugriffskontrolle sind noch zu verifizieren.
+Der lokale Java-Importer verarbeitet eHYD-CSV und OÖ-ZRXP. Der stündliche Serverless-Abruf mit Quarkus Native auf AWS Lambda, privatem S3-Archiv, DynamoDB-Zeitreihen und OIDC-Deployment über GitHub Actions läuft in `eu-north-1` und ist für GW-01 bis GW-15 verifiziert.
+
+Pegel zeigt nach der Anmeldung den letzten manuellen Messstand und die nutzbare Wassersäule. Unter [Mein Brunnen](openspec/specs/pegel-well-profile/spec.md) lassen sich Bauphasen pflegen. Die [Messungen](openspec/specs/pegel-measurements/spec.md) können einzeln erfasst oder per [CSV](docs/manuelle-messungen.md) importiert werden. Analyse und Messstellen verwenden weiterhin synthetische Beispieldaten. Die [lokale Frontend-Anleitung](frontend/README.md) beschreibt den Start und die Prüfungen.
 
 ## Lokaler Import
 
-Java 21 oder neuer und Maven werden benötigt. Im Projektstamm mit `mvn -f backend/pom.xml verify` bauen und testen. Ein bestehendes privates Verzeichnis außerhalb von Git als `GROUNDWATER_HOME` wählen. `STATION_IDS` enthält die sechsstelligen HZB-Kennungen, durch Kommas getrennt. Das folgende Beispiel liest die Auswahl unter zsh verdeckt ein.
+Java 21 oder neuer und Maven werden benötigt. Für den lokalen Import reicht `mvn -f backend/core/pom.xml verify`. Der vollständige Build einschließlich der Lambda-Adapter läuft mit `mvn -f backend/pom.xml verify`. Ein bestehendes privates Verzeichnis außerhalb von Git als `GROUNDWATER_HOME` wählen. `STATION_IDS` enthält die sechsstelligen HZB-Kennungen, durch Kommas getrennt. Das folgende Beispiel liest die Auswahl unter zsh verdeckt ein.
 
 ```sh
 export GROUNDWATER_HOME="$HOME/.grundwasser"
 mkdir -p -m 700 "$GROUNDWATER_HOME"
 read -rs 'STATION_IDS?Private Stationsauswahl: '
 export STATION_IDS
-java -cp backend/target/classes at.grundwasser.Importer fetch
-java -cp backend/target/classes at.grundwasser.Importer status
+java -cp backend/core/target/classes at.grundwasser.Importer fetch
+java -cp backend/core/target/classes at.grundwasser.Importer status
 ```
 
 Der Abruf benötigt eine gültige HTTPS-Zertifikatskette im Java-Vertrauensspeicher. Falls der lokale Abruf wegen des Vertrauensspeichers fehlschlägt, lässt sich der offizielle Export im Browser herunterladen und mit dem unten beschriebenen Dateiimport übernehmen.
@@ -32,8 +34,8 @@ Der Abruf benötigt eine gültige HTTPS-Zertifikatskette im Java-Vertrauensspeic
 Für den manuellen Import die Originaldatei über `EXPORT_FILE` und den tatsächlichen Downloadzeitpunkt als ISO-8601-Zeit mit Offset über `RETRIEVED_AT` übergeben. Beispiel für das Zeitformat ist `2025-03-05T12:00:00Z`.
 
 ```sh
-java -cp backend/target/classes at.grundwasser.Importer ehyd "$EXPORT_FILE" "$RETRIEVED_AT"
-java -cp backend/target/classes at.grundwasser.Importer rebuild
+java -cp backend/core/target/classes at.grundwasser.Importer ehyd "$EXPORT_FILE" "$RETRIEVED_AT"
+java -cp backend/core/target/classes at.grundwasser.Importer rebuild
 ```
 
 Für einen lokalen ZRXP-Export `ooe` anstelle von `ehyd` verwenden. Der eHYD-Import liest die HZB-Kennung aus dem CSV-Kopf. Monatsmittel und veröffentlichte Jahresextreme bleiben getrennte Quellreihen. Die TXT-Stammdaten dienen der manuellen Gegenprüfung.
@@ -51,11 +53,11 @@ Das Verzeichnis `raw/` enthält GZIP-Originale mit Abrufzeit, Quelle und SHA-256
 
 ## Spec-Driven Development
 
-Mit OpenSpec dokumentieren wir [Vorschlag](openspec/changes/datenimport/proposal.md), [Entwurf](openspec/changes/datenimport/design.md), Spezifikation und [Aufgaben](openspec/changes/datenimport/tasks.md).
+Mit OpenSpec dokumentieren wir [Vorschlag](openspec/changes/archive/2026-12-21-datenimport/proposal.md), [Entwurf](openspec/changes/archive/2026-12-21-datenimport/design.md), [Spezifikation](openspec/specs/groundwater-import/spec.md) und [Aufgaben](openspec/changes/archive/2026-12-21-datenimport/tasks.md).
 
 Für jede Funktion beschreiben wir zuerst das gewünschte Verhalten mit prüfbaren Beispielen. Daraus leiten wir Aufgaben und Tests ab. Der [Entwicklungsablauf](AGENTS.md#spec-driven-development) gilt auch für spätere Änderungen.
 
-Die [erste Spezifikation zum lokalen Grundwasserimport](openspec/changes/datenimport/specs/groundwater-import/spec.md) beschreibt unter anderem, wie der Import mit überlappenden Dateien und korrigierten Messwerten umgehen soll.
+Die [Spezifikation zum Grundwasserimport](openspec/specs/groundwater-import/spec.md) beschreibt unter anderem, wie der Import mit überlappenden Dateien und korrigierten Messwerten umgehen soll. Die [Pegel-Spezifikation](openspec/specs/pegel-frontend/spec.md) beschreibt die mobile Oberfläche mit Brunnenquerschnitt und Pumpendarstellung. Der zugehörige [Change](openspec/changes/archive/2026-12-22-frontend-grundgeruest/proposal.md) ist archiviert.
 
 ## Datenschutz
 
@@ -63,6 +65,6 @@ Dieses Repository ist öffentlich. Private Brunnenkoordinaten, Adressen, persone
 
 ## Nächste Schritte
 
-1. In einer privaten AWS-Testumgebung die [Bereitstellung](docs/architecture.md#github-actions) und den Wiederaufbau aus S3 überprüfen.
-2. Laufzeit, Speicherbedarf und laufende Kosten mit den Schätzwerten vergleichen.
-3. Manuelle Messungen, Vergleichsansicht und private Brunnendokumentation umsetzen.
+1. Laufenden Betrieb, Archivwachstum und monatliche AWS-Kosten im Zielkonto beobachten.
+2. Höhenreferenz der OÖ-Werte vor dem direkten Vergleich mit eHYD-Daten und eigenen Messungen klären.
+3. Manuelle Messungen, Authentifizierung, Datenanbindung für Pegel, Vergleichsansicht und private Brunnendokumentation in separaten OpenSpec-Changes umsetzen.

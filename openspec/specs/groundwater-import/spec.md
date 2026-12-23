@@ -1,12 +1,12 @@
-# Spec Delta
+# groundwater-import Specification
 
 ## Purpose
 
 Der Import führt historische und laufende Grundwasserstände für privat ausgewählte Messstellen nachvollziehbar zusammen.
 
-Status **Bereit**. Die Höhenreferenzen bleiben bis zur Bestätigung getrennt. Die Szenarien verwenden synthetische Daten.
+Status **Umgesetzt**. Die Höhenreferenzen bleiben bis zur Bestätigung getrennt. Die Szenarien verwenden synthetische Daten.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Private Stationsauswahl (F-01, Q-04)
 

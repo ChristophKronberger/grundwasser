@@ -17,7 +17,7 @@ Projektgrundlagen:
 
 OpenSpec ist maßgeblich. Den aktuellen Stand unter `openspec/specs/` prüfen. Änderungen mit `$openspec-propose` vorbereiten, mit `$openspec-apply-change` umsetzen und mit `$openspec-verify-change` prüfen. Vor der Archivierung mit `$openspec-archive-change` auch `openspec validate --all --strict` ausführen. Beim Archivieren Verweise aktualisieren.
 
-1. Vor einer funktionalen Änderung die passende Spezifikation unter `openspec/changes/<name>/specs/<capability>/spec.md` suchen und aktualisieren oder anlegen. Als Beispiel dient [001 – Grundwasserimport](openspec/changes/import-groundwater-data/specs/groundwater-import/spec.md).
+1. Vor einer funktionalen Änderung die passende Spezifikation unter `openspec/changes/<name>/specs/<capability>/spec.md` suchen und aktualisieren oder anlegen. Als Beispiel dient [Grundwasserimport](openspec/specs/groundwater-import/spec.md).
 2. Im Entwurf Nutzerziel, Bezug zu den Anforderungs-IDs, Umfang, prüfbare Akzeptanzkriterien mit stabilen IDs und offene Fragen festhalten. Für Beispiele synthetische Daten verwenden.
 3. Sobald die für die Umsetzung relevanten Fragen geklärt sind, den Status auf **Bereit** setzen. Umsetzungsschritte und Prüfungen aus den Kriterien ableiten. Technische Entscheidungen in der Architekturdokumentation begründen.
 4. Bei Verhaltensänderungen zuerst die Spezifikation anpassen. Für jedes Kriterium einen automatisierten Test oder einen reproduzierbaren manuellen Nachweis dokumentieren.
