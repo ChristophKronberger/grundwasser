@@ -24,14 +24,14 @@
   </a>
   <nav aria-label="Hauptnavigation">
     {#each links as link}
-      <a href={link.href} aria-label={link.label} aria-current={page.url.pathname === link.href ? 'page' : undefined}>
+      <a href={link.href} aria-label={link.label} aria-current={(page.url.pathname === link.href || (link.href !== '/' && page.url.pathname.startsWith(link.href))) ? 'page' : undefined}>
         <link.icon size={21} strokeWidth={1.8} /><span class="mobile-label">{link.short ?? link.label}</span><span class="desktop-label">{link.label}</span>
       </a>
     {/each}
   </nav>
 </aside>
 <main>
-  <header><span class="demo">Demo · Beispieldaten</span></header>
+  <header><span class="demo">{page.url.pathname === '/einstellungen/brunnen/' ? 'Privates Brunnenprofil' : ['/analyse/', '/messstellen/'].includes(page.url.pathname) ? 'Demo · Beispieldaten' : 'Privater Bereich'}</span></header>
   {@render children()}
 </main>
 {:else}

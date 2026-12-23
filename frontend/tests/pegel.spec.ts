@@ -1,3 +1,4 @@
+import { measurementsUrl } from './measurements';
 import { test, expect } from '@playwright/test';
 import { mockAuth, login } from "./auth";
 test.beforeEach(async ({page}) => {
@@ -16,11 +17,11 @@ for (const viewport of [{width:360,height:800},{width:1280,height:800}]) {
       await page.screenshot({path: 'test-results/overview-'+viewport.width+'-'+colorScheme+'.png',fullPage:true});
       const external: string[]=[];
       const errors:string[]=[];
-      page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173/'))external.push(r.url())});
+      page.on('request',r=>{if(r.url()!==measurementsUrl && !r.url().startsWith('http://127.0.0.1:4173/'))external.push(r.url())});
       page.on('pageerror',e=>errors.push(e.message));
       for(const path of routes){
         await page.goto(path);
-        await expect(page.getByText('Demo · Beispieldaten')).toBeVisible();
+        await expect(page.getByText(['/analyse/','/messstellen/'].includes(path)?'Demo · Beispieldaten':'Privater Bereich')).toBeVisible();
         await expect(page.locator('h1')).toBeVisible();
         await expect(page.locator('nav [aria-current=page]')).toHaveCount(1);
         await expect(page.locator('nav [aria-current=page]')).toHaveAttribute('href',path);
@@ -58,9 +59,9 @@ test('Kennzahlen, Verlauf und Zeiträume', async ({page})=>{
   await expect(page.getByText('132 cm',{exact:true}).first()).toBeVisible();
   await expect(page.getByText('+12 cm zur Vormessung')).toBeVisible();
   await expect(page.getByText('32 cm',{exact:true})).toBeVisible();
-  await expect(page.getByText('72 cm',{exact:true})).toBeVisible();
+  await expect(page.getByText('72 cm',{exact:true}).first()).toBeVisible();
   await page.getByRole('button',{name:'Vorherige Messung'}).click();
-  await expect(page.locator('[aria-live=polite]')).toContainText('120 cm');
+  await expect(page.locator('[aria-live=polite]')).toContainText('60 cm');
   await page.goto('/analyse/');
   await page.getByRole('radio',{name:'30 Tage'}).click();
   await expect(page.locator('polyline')).toHaveCount(2);
@@ -101,10 +102,10 @@ test('Textkontrast in beiden Farbschemata', async({page})=>{
 });
 test.describe('Touchbedienung',()=>{
   test.use({viewport:{width:360,height:800},hasTouch:true,isMobile:true});
-  test('Messwert in beiden Diagrammen und Liste abgleichen',async({page})=>{
+  test('Privaten Messwert nachlesen und getrennte Analyse öffnen',async({page})=>{
     await page.goto('/');
     await page.getByRole('button',{name:'Vorherige Messung'}).tap();
-    await expect(page.locator('[aria-live=polite]')).toContainText('120 cm');
+    await expect(page.locator('[aria-live=polite]')).toContainText('60 cm');
     await expect(page.locator('[aria-live=polite]')).toContainText('16.12.2032');
     await page.getByRole('link',{name:'Analyse',exact:true}).first().tap();
     await page.getByRole('radio',{name:'30 Tage'}).tap();
@@ -114,7 +115,7 @@ test.describe('Touchbedienung',()=>{
     const entries=page.locator('article');
     await expect(entries.first()).toContainText('21.12.2032');
     await expect(entries.nth(1)).toContainText('16.12.2032');
-    await expect(entries.nth(1)).toContainText('120 cm');
+    await expect(entries.nth(1)).toContainText('60 cm');
     await expect(entries.nth(1)).toContainText('6,8 m');
     await page.getByRole('link',{name:'Messstellen',exact:true}).tap();
     await expect(page.locator('article').first()).toContainText('312,48 m');

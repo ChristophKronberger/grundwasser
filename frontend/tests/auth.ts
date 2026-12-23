@@ -1,7 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
+import { mockMeasurements } from './measurements';
 export const endpoint = 'https://cognito-idp.eu-north-1.amazonaws.com/';
 export async function mockAuth(page: Page) {
+  await mockMeasurements(page);
   const mock = { first: false, reject: false, failure: "NotAuthorizedException", calls: [] as string[] };
   await page.route(endpoint + '**', async route => {
     const action = route.request().headers()['x-amz-target']?.split('.').pop() ?? '';
@@ -12,7 +14,7 @@ export async function mockAuth(page: Page) {
     if (action === 'InitiateAuth' && mock.first) return route.fulfill({json:{
       ChallengeName:'NEW_PASSWORD_REQUIRED', Session:'test', ChallengeParameters:{requiredAttributes:'[]'}
     }});
-    const iat = Math.floor(Date.now()/1000);
+    const iat = Math.floor(await page.evaluate(() => Date.now()) / 1000);
     const payload = {iat, exp:iat+3600, sub:'test', username:'test'};
     const token = 'e30.' + Buffer.from(JSON.stringify(payload)).toString('base64url') + '.test';
     return route.fulfill({json:{AuthenticationResult:{AccessToken:token,IdToken:token,RefreshToken:'test'}}});

@@ -1,19 +1,24 @@
 <script lang="ts">
-  import { readings, summary, selectRange } from '$lib/demo';
+  import Measurements from '$lib/components/Measurements.svelte';
   import WellSummary from '$lib/components/WellSummary.svelte';
   import Well from '$lib/components/Well.svelte';
-  import Trend from '$lib/components/Trend.svelte';
-  import { ArrowRight } from 'lucide-svelte';
-  const { latest, change } = summary(readings);
+  import MeasurementPoints from '$lib/components/MeasurementPoints.svelte';
 </script>
 <svelte:head><title>Übersicht | Pegel</title></svelte:head>
 <div class="stack">
-  <div><h1>Mein Brunnen</h1><p class="muted">Letzter dokumentierter Wasserstand</p></div>
-  {#if latest}
-    <div class="grid-layout">
-      <WellSummary {latest} {change}/>
-      <Well reading={latest}/>
-    </div>
-  {/if}
-  <section class="card"><div class="flex items-center justify-between gap-2"><h2>Verlauf · 30 Tage</h2><a class="flex items-center gap-1 min-h-11" href="/analyse/">Analyse <ArrowRight size={16}/></a></div><Trend rows={selectRange(readings,'30')}/></section>
+  <h1>Mein Brunnen</h1>
+  <Measurements>
+    {#snippet children(rows)}
+      <div><a class="primary" href="/messungen/#neu">+ Messung</a></div>
+      {#if rows.length}
+        <div class="grid-layout">
+          <WellSummary latest={rows[0]}/>
+          <Well reading={rows[0]}/>
+        </div>
+        <MeasurementPoints {rows}/>
+      {:else}
+        <p class="card">Noch keine Messungen. Erfasse deinen ersten Abstich.</p>
+      {/if}
+    {/snippet}
+  </Measurements>
 </div>

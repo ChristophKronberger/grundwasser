@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  envPrefix: ["VITE_", "PUBLIC_POOL_ID", "PUBLIC_CLIENT_ID"],
+  envPrefix: ["VITE_", "PUBLIC_POOL_ID", "PUBLIC_CLIENT_ID", "PUBLIC_WELL_API_URL"],
   resolve: { alias: { '$lib': fileURLToPath(new URL('./src/lib', import.meta.url)) } },
   plugins: [tailwindcss(), sveltekit({
     preprocess: vitePreprocess(),

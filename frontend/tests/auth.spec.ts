@@ -1,3 +1,4 @@
+import { measurementsUrl } from './measurements';
 import {test, expect} from '@playwright/test';
 import {mockAuth, login, endpoint} from './auth';
 
@@ -53,7 +54,7 @@ for(const path of ['/','/analyse/','/messstellen/','/messungen/','/einstellungen
   test('FE-01/02 '+path,async({page})=>{
     const unexpected:string[]=[];
     page.on('request',r=>{
-      if(!r.url().startsWith(endpoint) && !r.url().startsWith('http://127.0.0.1:4173/')) unexpected.push(r.url());
+      if(r.url()!==measurementsUrl && !r.url().startsWith(endpoint) && !r.url().startsWith('http://127.0.0.1:4173/')) unexpected.push(r.url());
     });
     await mockAuth(page);
     await page.goto(path);

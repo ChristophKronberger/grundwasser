@@ -33,3 +33,5 @@ p { margin: 0; }
   --color-ring: var(--focus);
   --color-input: var(--line);
 }
+.primary { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 16px; border-radius:12px; background:var(--accent); color:var(--surface); font-weight:650; }
+.primary:disabled { opacity:.65; }

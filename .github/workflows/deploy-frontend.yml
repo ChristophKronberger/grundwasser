@@ -30,6 +30,7 @@ jobs:
         env:
           PUBLIC_POOL_ID: ${{ vars.PUBLIC_POOL_ID }}
           PUBLIC_CLIENT_ID: ${{ vars.PUBLIC_CLIENT_ID }}
+          PUBLIC_WELL_API_URL: ${{ vars.PUBLIC_WELL_API_URL }}
         run: |
           node infra/check-auth.mjs
           test -f frontend/package-lock.json || { echo "::error::Missing frontend/package-lock.json"; exit 1; }
