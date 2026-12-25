@@ -22,5 +22,6 @@ export async function mockStations(page: Page) {
     await mock.delay;
     return route.fulfill({headers, status:mock.fail ? 503 : 200, json:{stations:mock.rows}});
   });
+  await page.route(stationsUrl+'/**', route=>route.fulfill({json:{stations:[]}}));
   return mock;
 }

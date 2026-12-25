@@ -109,3 +109,9 @@ aws lambda invoke --function-name grundwasser-main-history --cli-binary-format r
 ```
 
 Nur bei fehlendem FunctionError und nach Kontrolle aller Berichte die Nachricht über DeleteMessage mit ihrem ReceiptHandle bestätigen. Bei erneutem Fehler die Nachricht zur Wiederholung stehen lassen. Versions-IDs unverändert lassen. Lokale Dateien vertraulich behandeln und anschließend entfernen.
+
+## Rollout der Analyse
+
+Den Stations-Build zuerst auf release/pegel-api ausführen. native-stations wie oben unter dem neuen StationRelease bereitstellen. Die Vorlage aus amplify/private-api.ts für grundwasser-private-api mit neuer StationRelease und unveränderten übrigen Parametern prüfen und ausrollen. Nur die beiden neuen JWT-Routen, Stationscode, zugehörige Integrationen und das erweiterte Query-Recht für DAY sind erforderlich. Der Historienimport bleibt unverändert.
+
+Vor dem Frontend-Release mit Testidentität GET /stations/coverage und GET /stations/series?from=2032-01-01&to=2032-01-31 sowie die vorhandenen Stationsrouten prüfen. Anonym 401, mit berechtigtem Token 200, bei 32 Tagen 400 erwarten. Erst nach dieser Prüfung das Frontend über main freigeben. Bei einer Rücknahme zuerst die vorige Frontend-Version und anschließend bei Bedarf die vorige Stationsvorlage samt Stationspaket wiederherstellen.

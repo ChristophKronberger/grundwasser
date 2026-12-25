@@ -145,6 +145,10 @@ test("stations are query-only with JWT, restricted source and no bucket credenti
   assert.match(JSON.stringify(policy), /table\/TestSeries/);
   assert.match(JSON.stringify(policy), /#HOUR/);
   assert.match(JSON.stringify(policy), /#MONTH/);
+  assert.match(JSON.stringify(policy), /#DAY/);
+  for (const route of ["coverage","series"]) template.hasResourceProperties("AWS::ApiGatewayV2::Route", {
+    RouteKey:"GET /stations/"+route, AuthorizationType:"JWT"
+  });
   template.hasResourceProperties("AWS::ApiGatewayV2::Route", {
     RouteKey:"GET /stations/history", AuthorizationType:"JWT"
   });

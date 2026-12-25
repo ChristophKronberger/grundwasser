@@ -18,11 +18,11 @@ for (const viewport of [{width:360,height:800},{width:1280,height:800}]) {
       await page.screenshot({path: 'test-results/overview-'+viewport.width+'-'+colorScheme+'.png',fullPage:true});
       const external: string[]=[];
       const errors:string[]=[];
-      page.on('request',r=>{if(r.url()!==stationsUrl && r.url()!==measurementsUrl && !r.url().startsWith('http://127.0.0.1:4173/'))external.push(r.url())});
+      page.on('request',r=>{if(!r.url().startsWith(stationsUrl) && r.url()!==measurementsUrl && !r.url().startsWith('http://127.0.0.1:4173/'))external.push(r.url())});
       page.on('pageerror',e=>errors.push(e.message));
       for(const path of routes){
         await page.goto(path);
-        await expect(page.getByText(path==='/messstellen/'?'Öffentliche Messdaten':path==='/analyse/'?'Demo · Beispieldaten':'Privater Bereich')).toBeVisible();
+        await expect(page.getByText(path==='/messstellen/'?'Öffentliche Messdaten':path==='/analyse/'?'Brunnen und Messstellen':'Privater Bereich')).toBeVisible();
         await expect(page.locator('h1')).toBeVisible();
         await expect(page.locator('nav [aria-current=page]')).toHaveCount(1);
         await expect(page.locator('nav [aria-current=page]')).toHaveAttribute('href',path);
@@ -65,10 +65,10 @@ test('Kennzahlen, Verlauf und Zeiträume', async ({page})=>{
   await expect(page.locator('[aria-live=polite]')).toContainText('60 cm');
   await page.goto('/analyse/');
   await page.getByRole('radio',{name:'30 Tage'}).click();
-  await expect(page.locator('polyline')).toHaveCount(2);
+  await expect(page.locator('section.chart svg circle')).toHaveCount(3);
   const recent=await page.locator('circle').count();
   await page.getByRole('radio',{name:'Gesamt'}).click();
-  expect(await page.locator('circle').count()).toBeGreaterThan(recent);
+  expect(await page.locator('circle').count()).toBe(recent);
   await page.getByRole('radio',{name:'1 Jahr'}).focus();
   await page.keyboard.press('Space');
   await expect(page.getByRole('radio',{name:'1 Jahr'})).toHaveAttribute('data-state','on');
@@ -111,7 +111,7 @@ test.describe('Touchbedienung',()=>{
     await page.getByRole('link',{name:'Analyse',exact:true}).first().tap();
     await page.getByRole('radio',{name:'30 Tage'}).tap();
     await page.getByRole('button',{name:'Vorherige Messung'}).tap();
-    await expect(page.locator('[aria-live=polite]')).toContainText('120 cm');
+    await expect(page.locator('[aria-live=polite]')).toContainText('60 cm');
     await page.getByRole('link',{name:'Messungen',exact:true}).tap();
     const entries=page.locator('article');
     await expect(entries.first()).toContainText('21.12.2032');

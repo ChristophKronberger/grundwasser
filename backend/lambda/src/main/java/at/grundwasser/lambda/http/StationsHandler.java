@@ -63,6 +63,10 @@ public final class StationsHandler implements RequestStreamHandler {
         var ctx = event.path("requestContext");
         if (!authorized(owner, ctx)) return error(403, "ACCESS_DENIED", null);
         String path = event.path("rawPath").asText();
+        if (path.equals("/stations/coverage") || path.equals("/stations/series")) {
+            if (!"GET".equals(ctx.path("http").path("method").asText())) return error(405,"METHOD_NOT_ALLOWED",null);
+            return new StationSeries(table, selection, query).read(path, event.path("queryStringParameters"));
+        }
         if (!"/stations".equals(path) && !"/stations/history".equals(path)) return error(404, "NOT_FOUND", null);
         if (!"GET".equals(ctx.path("http").path("method").asText())) return error(405, "METHOD_NOT_ALLOWED", null);
         if (path.equals("/stations/history")) return history(event.path("queryStringParameters"));

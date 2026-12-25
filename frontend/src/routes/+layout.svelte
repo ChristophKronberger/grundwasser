@@ -31,7 +31,7 @@
   </nav>
 </aside>
 <main>
-  <header><span class="demo">{page.url.pathname === '/einstellungen/brunnen/' ? 'Privates Brunnenprofil' : page.url.pathname === '/messstellen/' ? 'Öffentliche Messdaten' : page.url.pathname === '/analyse/' ? 'Demo · Beispieldaten' : 'Privater Bereich'}</span></header>
+  <header><span class="source-label">{page.url.pathname === '/einstellungen/brunnen/' ? 'Privates Brunnenprofil' : page.url.pathname === '/messstellen/' ? 'Öffentliche Messdaten' : page.url.pathname === '/analyse/' ? 'Brunnen und Messstellen' : 'Privater Bereich'}</span></header>
   {@render children()}
 </main>
 {:else}
@@ -57,7 +57,7 @@
   nav a[aria-current] { color:var(--accent); font-weight:700; background:var(--tint); box-shadow:inset 0 -3px var(--accent); }
   main { max-width:1440px; margin:auto; padding:8px 16px calc(96px + env(safe-area-inset-bottom)); }
   header { display:flex; justify-content:flex-end; margin-bottom:18px; }
-  .demo { color:var(--accent); background:var(--tint); border-radius:8px; padding:6px 10px; font-size:.8rem; font-weight:650; }
+  .source-label { color:var(--accent); background:var(--tint); border-radius:8px; padding:6px 10px; font-size:.8rem; font-weight:650; }
   @media(min-width:768px) {
     aside { position:fixed; inset:0 auto 0 0; width:220px; border-right:1px solid var(--line); }
     .brand { padding:32px 24px; }

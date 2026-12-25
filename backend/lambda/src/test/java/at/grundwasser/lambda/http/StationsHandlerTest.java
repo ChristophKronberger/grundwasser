@@ -93,4 +93,43 @@ class StationsHandlerTest {
         assertEquals("MISSING",months.at("/2/quality").asText());
         assertFalse(months.get(2).has("retrieved"));
     }
+    @Test void seriesGuards() throws Exception {
+        var reader = new StationsHandler("test","table",()->fail("selection"),q->fail("query"));
+        for (String route : List.of("series","coverage")) {
+            for (String params : List.of("{}", "{\"id\":1}", "{\"from\":\"2032-01-02\",\"to\":\"2032-01-01\"}",
+                    "{\"from\":\"2032-01-01\",\"to\":\"2032-02-01\"}")) {
+                var req = history(params).replace("history",route);
+                assertEquals(403,reader.handle(json.readTree(req.replace("test","other"))).path("statusCode").asInt());
+                if (!params.equals("{}") || route.equals("series"))
+                    assertEquals(400,reader.handle(json.readTree(req)).path("statusCode").asInt());
+            }
+        }
+    }
+
+    @Test void coverageAndSeries() throws Exception {
+        var gap = Map.of("time",fromS("2032-01-01T00:00"),"quality",fromS("GAP"),"hours",fromN("0"));
+        var value = Map.of("time",fromS("2032-01-02T00:00"),"quality",fromS("OBSERVED"),
+                "hours",fromN("1"),"value",fromN("0"));
+        var reader = new StationsHandler("test","table",()->"000001",q->{
+            var b = QueryResponse.builder();
+            String key = q.expressionAttributeValues().get(":s").s();
+            if (key.endsWith("MONTH")) return b.build();
+            if (q.expressionAttributeValues().containsKey(":b"))
+                assertEquals("2032-01-31T23:59",q.expressionAttributeValues().get(":b").s());
+            if (key.endsWith("DAY")) return b.items(List.of(value)).build();
+            if (q.exclusiveStartKey().isEmpty())
+                return b.items(List.of(gap)).lastEvaluatedKey(Map.of("series",fromS(key))).build();
+            return b.items(List.of(value)).build();
+        });
+        var edges = reader.handle(json.readTree(history("{}").replace("history","coverage")));
+        var station = json.readTree(edges.get("body").asText()).at("/stations/0");
+        assertFalse(station.has("MONTH"));
+        assertEquals("2032-01-02T00:00",station.at("/HOUR/first").asText());
+        var result = reader.handle(json.readTree(history("{\"from\":\"2032-01-01\",\"to\":\"2032-01-31\"}").replace("history","series")));
+        assertEquals("no-store",result.at("/headers/Cache-Control").asText());
+        var points = json.readTree(result.get("body").asText()).at("/stations/0/points");
+        assertEquals(2,points.size());
+        assertEquals("DAY",points.at("/1/resolution").asText());
+        assertEquals("0",points.at("/1/value").asText());
+    }
 }

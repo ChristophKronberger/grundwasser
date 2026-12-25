@@ -14,7 +14,7 @@ Dieses Projekt soll die Entwicklung des Grundwasserstands in einer Region Oberö
 
 Der lokale Java-Importer verarbeitet eHYD-CSV und OÖ-ZRXP. Der stündliche Serverless-Abruf mit Quarkus Native auf AWS Lambda, privatem S3-Archiv, DynamoDB-Zeitreihen und OIDC-Deployment über GitHub Actions läuft in `eu-north-1` und ist für GW-01 bis GW-15 verifiziert.
 
-Pegel zeigt nach der Anmeldung den letzten manuellen Messstand und die nutzbare Wassersäule. Unter [Mein Brunnen](openspec/specs/pegel-well-profile/spec.md) lassen sich Bauphasen pflegen. Die [Messungen](openspec/specs/pegel-measurements/spec.md) können einzeln erfasst oder per [CSV](docs/manuelle-messungen.md) importiert werden. Messstellen zeigt die zuletzt verfügbaren Stundenmittel der ausgewählten öffentlichen Stationen über die geschützte API. Nur die Analyse verwendet noch Beispieldaten. Die [lokale Frontend-Anleitung](frontend/README.md) beschreibt den Start und die Prüfungen.
+Pegel zeigt nach der Anmeldung den letzten manuellen Messstand und die nutzbare Wassersäule. Unter [Mein Brunnen](openspec/specs/pegel-well-profile/spec.md) lassen sich Bauphasen pflegen. Die [Messungen](openspec/specs/pegel-measurements/spec.md) können einzeln erfasst oder per [CSV](docs/manuelle-messungen.md) importiert werden. Messstellen zeigt die zuletzt verfügbaren Stundenmittel der ausgewählten öffentlichen Stationen über die geschützte API. Die Analyse vergleicht manuelle Messpunkte mit OÖ-Verläufen und den verfügbaren eHYD-Monatsmitteln auf einer gemeinsamen Zeitachse. Fehlende Daten werden gekennzeichnet. Die [lokale Frontend-Anleitung](frontend/README.md) beschreibt den Start und die Prüfungen.
 
 ## Lokaler Import
 
