@@ -1,6 +1,6 @@
 # Pegel
 
-Übersicht, Messungen und Brunnenprofil verwenden die private API. Analyse und Messstellen zeigen weiterhin ausschließlich synthetische Beispiele.
+Übersicht, Messungen und Brunnenprofil verwenden die private API. Messstellen zeigt die zuletzt verfügbaren Stundenmittel der ausgewählten öffentlichen Stationen über die geschützte API. Nur die Analyse verwendet noch Beispieldaten.
 
 ## Lokal entwickeln
 
@@ -25,7 +25,7 @@ Mit installiertem Google Chrome und freiem Port 4173 (den oben gestarteten Serve
 
     npm run test:browser
 
-Die Browsertests simulieren Cognito sowie die beiden API-Routen /well und /measurements in Playwright. Nur mit den oben angegebenen Testwerten bauen. Sie starten einen statischen Server und prüfen Navigation, Direktaufrufe, Bildschirmbreiten, Farbschemata, Zeiträume und Messwertauswahl.
+Die Browsertests simulieren Cognito sowie die API-Routen /well, /measurements und /stations in Playwright. Nur mit den oben angegebenen Testwerten bauen. Sie starten einen statischen Server und prüfen Navigation, Direktaufrufe, Bildschirmbreiten, Farbschemata, Zeiträume und Messwertauswahl.
 
 Die Zeitraumwahl der Demo-Analyse verwendet die lokal übernommenen Toggle- und Toggle-Group-Komponenten aus shadcn-svelte (MIT), mit Pegel-Farbvariablen. Quelle: https://www.shadcn-svelte.com/docs/components/toggle-group
 
@@ -51,7 +51,7 @@ Die Browserprüfungen liefen mit Chromium/Google Chrome bei 360 × 800 und 1280 
 
 ## Auslieferung
 
-Zuerst die beiden privaten Lambda-Pakete und JWT-Routen gemäß [Infrastrukturanleitung](../infra/README.md) bereitstellen. GET und PUT auf beiden Routen isoliert prüfen. Danach PUBLIC_WELL_API_URL im GitHub-Environment frontend setzen und erst dann das Frontend veröffentlichen. Bei einer gemeinsamen Änderung löst ein Push auf main mehrere Workflows aus. Backend und Frontend deshalb in getrennten Schritten freigeben. Die Testadresse darf nicht für die produktive Veröffentlichung verwendet werden.
+Zuerst die drei privaten Lambda-Pakete und JWT-Routen gemäß [Infrastrukturanleitung](../infra/README.md) bereitstellen. GET und PUT auf /well und /measurements sowie GET auf /stations isoliert prüfen. Danach PUBLIC_WELL_API_URL im GitHub-Environment frontend setzen und erst dann das Frontend veröffentlichen. Bei einer gemeinsamen Änderung löst ein Push auf main mehrere Workflows aus. Backend und Frontend deshalb in getrennten Schritten freigeben. Die Testadresse darf nicht für die produktive Veröffentlichung verwendet werden.
 
 Für Messungen und Übersicht dokumentiert der [Prüfbericht](../openspec/changes/archive/2026-12-23-messungen-in-pegel/verification.md) den letzten Teststand.
 

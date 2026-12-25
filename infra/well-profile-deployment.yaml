@@ -32,6 +32,7 @@ Resources:
                 Resource:
                   - !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:grundwasser-main-well-profile
                   - !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:grundwasser-main-measurements
+                  - !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:grundwasser-main-stations
 Outputs:
   DeploymentRoleArn:
     Value: !GetAtt DeploymentRole.Arn

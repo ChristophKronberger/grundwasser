@@ -1,3 +1,4 @@
+import { stationsUrl } from './stations';
 import { measurementsUrl } from './measurements';
 import { test, expect } from '@playwright/test';
 import { mockAuth, login } from "./auth";
@@ -17,11 +18,11 @@ for (const viewport of [{width:360,height:800},{width:1280,height:800}]) {
       await page.screenshot({path: 'test-results/overview-'+viewport.width+'-'+colorScheme+'.png',fullPage:true});
       const external: string[]=[];
       const errors:string[]=[];
-      page.on('request',r=>{if(r.url()!==measurementsUrl && !r.url().startsWith('http://127.0.0.1:4173/'))external.push(r.url())});
+      page.on('request',r=>{if(r.url()!==stationsUrl && r.url()!==measurementsUrl && !r.url().startsWith('http://127.0.0.1:4173/'))external.push(r.url())});
       page.on('pageerror',e=>errors.push(e.message));
       for(const path of routes){
         await page.goto(path);
-        await expect(page.getByText(['/analyse/','/messstellen/'].includes(path)?'Demo · Beispieldaten':'Privater Bereich')).toBeVisible();
+        await expect(page.getByText(path==='/messstellen/'?'Öffentliche Messdaten':path==='/analyse/'?'Demo · Beispieldaten':'Privater Bereich')).toBeVisible();
         await expect(page.locator('h1')).toBeVisible();
         await expect(page.locator('nav [aria-current=page]')).toHaveCount(1);
         await expect(page.locator('nav [aria-current=page]')).toHaveAttribute('href',path);

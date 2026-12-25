@@ -88,7 +88,7 @@ Offizielle Preisübersichten: [AWS Lambda](https://aws.amazon.com/lambda/pricing
 
 Der Maven-Reaktor in `backend/pom.xml` baut zuerst `core` und dann `lambda`. Der Kern ist ein Java-21-JAR und lässt sich ohne Lambda-Runtime und Quarkus-Build testen. Die Pakete `at.grundwasser.importer`, `at.grundwasser.well` und `at.grundwasser.measurements` bündeln die Fachlogik mit ihren jeweiligen Tests. Die Messungen verwenden die Zeitachse und Berechnungen des Brunnenprofils. S3 bleibt über die Store-Schnittstellen angebunden. Für lokale CLI-Aufrufe stellt das Maven-Profil `cli` die Laufzeitbibliotheken unter `backend/core/target/lib` bereit. Die bisherigen drei Hauptklassen delegieren an die Fachpakete.
 
-`lambda` enthält den geplanten Import in `lambda.importer` und die privaten API-Gateway-Handler in `lambda.http`. Die HTTP-Handler teilen Autorisierung, Header-Verarbeitung und Fehlerantworten. Nur dieses Modul erzeugt mit Quarkus die Lambda-ZIP. Die Auswahl erfolgt weiterhin über `quarkus.lambda.handler` mit `scheduled-import` als Standard, `well-profile` oder `measurements`. Für den Lambda-Build vom Projektstamm aus `mvn -f backend/pom.xml -pl lambda -am verify` ausführen, damit das Kernmodul im selben Lauf bereitsteht.
+`lambda` enthält den geplanten Import in `lambda.importer` und die privaten API-Gateway-Handler in `lambda.http`. Die HTTP-Handler teilen Autorisierung, Header-Verarbeitung und Fehlerantworten. Nur dieses Modul erzeugt mit Quarkus die Lambda-ZIP. Die Auswahl erfolgt weiterhin über `quarkus.lambda.handler` mit `scheduled-import` als Standard, `well-profile`, `measurements` oder `stations`. Für den Lambda-Build vom Projektstamm aus `mvn -f backend/pom.xml -pl lambda -am verify` ausführen, damit das Kernmodul im selben Lauf bereitsteht.
 
 ## GitHub Actions
 
@@ -145,3 +145,9 @@ Die CSV-CLI und die Messfunktion verwenden dasselbe versionierte Objekt measurem
 Die vollständige Reihe pro Abfrage vereinfacht Nachträge und historische Neuberechnungen. Bei 100 Lese- und 10 Schreibvorgängen monatlich entstehen zusätzlich rund 110 HTTP- und Lambda-Aufrufe, bis zu 110 Abrufe der Reihe, 100 Profilabrufe, 10 neue S3-Versionen und die zugehörigen Listen-, Log- und Transferkosten. Bei 512 MiB und angenommener Laufzeit von einer Sekunde sind das 55 GB-Sekunden. Die Antwortgröße wächst mit der Zahl der Messtage. Vor größeren Importen Laufzeit und Datenmenge prüfen. Es gibt keinen periodischen Abruf.
 
 Die schematische Tauchpumpe im SVG verwendet die vorhandenen vorzeichenbehafteten Überdeckungen. Wasserhöhe minus Überdeckung ergibt die jeweilige Höhe über der Sohle. So bleibt die Darstellung ohne zusätzliche API-Felder an die historische Bauphase gebunden.
+
+### Öffentliche Messstellen in Pegel
+
+Die Auswahl der Stationen ist privat. GET /stations verwendet daher den JWT-Authorizer und die Betreiberprüfung. Die eigene Lambda liest pro Aufruf einmal den Auswahlparameter des Importers aus SSM und fragt je Station höchstens 48 Stundenwerte absteigend aus DynamoDB ab. Bei 100 Aufrufen für drei Stationen sind das 100 Lambda-Aufrufe, 100 Parameterabrufe und 300 Queries. Tabellen-Scans, Schreibrechte und Zugriff auf das Roharchiv sind nicht erforderlich.
+
+Die Karten zeigen das jüngste beobachtete Stundenmittel in Metern, dessen Abrufzeit und gegebenenfalls neuere Lücken. Fehlt im Suchfenster ein Wert, bleibt die Anzeige ohne Messwert. Die API kennzeichnet die feste MEZ der Quellstunden mit +01:00. Pegel zeigt Zeiten in Europe/Vienna und nennt Quelle, Lizenz und vorläufigen Datenstatus. Eine Umrechnung auf den Bezugspunkt des Brunnens erfolgt nicht.

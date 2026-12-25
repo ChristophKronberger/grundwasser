@@ -124,3 +124,24 @@ test("measurement API uses JWT and cannot modify the profile", async () => {
   assert.ok(JSON.stringify(statements).includes(WELL_PROFILE_KEY));
   assert.ok(!JSON.stringify(statements).includes("Delete"));
 });
+
+test("stations are query-only with JWT, restricted source and no bucket credentials", async () => {
+  const { addWellApi } = await import("./well-resources.ts");
+  const { Bucket } = await import("aws-cdk-lib/aws-s3");
+  const { Code } = await import("aws-cdk-lib/aws-lambda");
+  const stack = new Stack(new App(), "StationTest");
+  addWellApi(stack, new Bucket(stack, "Profile"), "amplify", undefined,
+    { tableName: "TestSeries", code: Code.fromAsset("amplify") });
+  const template = Template.fromStack(stack);
+  template.hasResourceProperties("AWS::ApiGatewayV2::Route", {
+    RouteKey: "GET /stations", AuthorizationType: "JWT"
+  });
+  const routes = Object.values(template.findResources("AWS::ApiGatewayV2::Route"));
+  assert.equal(routes.filter(r => r.Properties.RouteKey.endsWith(" /stations")).length, 1);
+  const policy = Object.entries(template.findResources("AWS::IAM::Policy"))
+    .find(([name]) => name.startsWith("StationsApi"))[1].Properties.PolicyDocument.Statement;
+  assert.deepEqual(policy.map(s => s.Action).sort(), ["dynamodb:Query", "ssm:GetParameter"]);
+  assert.match(JSON.stringify(policy), /parameter\/grundwasser\/main\/stations/);
+  assert.match(JSON.stringify(policy), /table\/TestSeries/);
+  assert.match(JSON.stringify(policy), /#HOUR/);
+});

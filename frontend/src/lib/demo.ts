@@ -23,10 +23,6 @@ export const readings: Reading[] = [
   { date: '2032-12-21', time: '16:30', depth: 6.68, water: 132, pump: 32, intake: 72 }
 ];
 
-export const stations = [
-  { name: 'Beispielstation A', value: 312.48, unit: 'm', timestamp: '2032-12-21T15:00:00Z' },
-  { name: 'Beispielstation B', value: 296.12, unit: 'm ü. A.', timestamp: '2032-11-30T12:00:00Z' }
-];
 
 export const number = (value: number) => new Intl.NumberFormat('de-AT', { maximumFractionDigits: 2 }).format(value);
 export const measure = (value: number | null, unit: string, estimated = false) =>

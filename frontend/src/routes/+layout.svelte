@@ -31,7 +31,7 @@
   </nav>
 </aside>
 <main>
-  <header><span class="demo">{page.url.pathname === '/einstellungen/brunnen/' ? 'Privates Brunnenprofil' : ['/analyse/', '/messstellen/'].includes(page.url.pathname) ? 'Demo · Beispieldaten' : 'Privater Bereich'}</span></header>
+  <header><span class="demo">{page.url.pathname === '/einstellungen/brunnen/' ? 'Privates Brunnenprofil' : page.url.pathname === '/messstellen/' ? 'Öffentliche Messdaten' : page.url.pathname === '/analyse/' ? 'Demo · Beispieldaten' : 'Privater Bereich'}</span></header>
   {@render children()}
 </main>
 {:else}

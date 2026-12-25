@@ -11,8 +11,12 @@ const profile = Bucket.fromBucketName(stack, "Profile", new CfnParameter(stack, 
 const assets = Bucket.fromBucketName(stack, "Assets", new CfnParameter(stack, "AssetBucket").valueAsString);
 const release = new CfnParameter(stack, "Release", { allowedPattern: "[0-9a-f]{40}" }).valueAsString;
 const artifact = (name: string) => Code.fromBucket(assets, `pegel-api/${release}/${name}.zip`);
+const stationRelease = new CfnParameter(stack, "StationRelease", { allowedPattern: "[0-9a-f]{40}" }).valueAsString;
 addWellApi(stack, profile, artifact("well-profile"), {
   bucket: addManualMeasurementResources(stack),
   packagePath: artifact("measurements"),
+}, {
+  tableName: new CfnParameter(stack, "SeriesTableName", { allowedPattern: "[A-Za-z0-9_.-]{3,255}" }).valueAsString,
+  code: Code.fromBucket(assets, `pegel-api/${stationRelease}/stations.zip`),
 });
 console.log(JSON.stringify(app.synth().getStackArtifact(stack.artifactId).template));

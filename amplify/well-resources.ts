@@ -52,7 +52,8 @@ export function addWellResources(stack: Stack, profilePackage?: string, measurem
 }
 
 
-export function addWellApi(stack: Stack, bucket: IBucket, packagePath: string | Code, measurements?: Measurements) {
+export function addWellApi(stack: Stack, bucket: IBucket, packagePath: string | Code, measurements?: Measurements,
+    stations?: { tableName: string; code: Code }) {
   // Values are configured in the deployment account. No operator data in source or CI.
   const owner = "{{resolve:ssm:/grundwasser/main/well/owner-sub}}";
   const issuer = "{{resolve:ssm:/grundwasser/main/well/cognito-issuer}}";
@@ -121,6 +122,34 @@ export function addWellApi(stack: Stack, bucket: IBucket, packagePath: string | 
     api.addRoutes({
       path: "/measurements", methods: [HttpMethod.GET, HttpMethod.PUT], authorizer,
       integration: new HttpLambdaIntegration("MeasurementIntegration", handler),
+    });
+  }
+  if (stations) {
+    const parameter = "/grundwasser/main/stations";
+    const reader = new Function(stack, "StationsApi", {
+      functionName: "grundwasser-main-stations",
+      runtime: Runtime.PROVIDED_AL2023,
+      architecture: Architecture.X86_64,
+      handler: "bootstrap",
+      code: stations.code,
+      memorySize: 512,
+      timeout: Duration.seconds(25),
+      logGroup: new LogGroup(stack, "StationsLogs", { retention: RetentionDays.TWO_WEEKS }),
+      environment: { QUARKUS_LAMBDA_HANDLER: "stations", WELL_OWNER_SUB: owner,
+        SERIES_TABLE: stations.tableName, STATION_PARAMETER: parameter },
+    });
+    reader.addToRolePolicy(new PolicyStatement({
+      actions: ["ssm:GetParameter"],
+      resources: [stack.formatArn({ service: "ssm", resource: "parameter" + parameter })],
+    }));
+    reader.addToRolePolicy(new PolicyStatement({
+      actions: ["dynamodb:Query"],
+      resources: [stack.formatArn({ service: "dynamodb", resource: "table", resourceName: stations.tableName })],
+      conditions: { "ForAllValues:StringLike": { "dynamodb:LeadingKeys": ["??????#HOUR"] } },
+    }));
+    api.addRoutes({
+      path: "/stations", methods: [HttpMethod.GET], authorizer,
+      integration: new HttpLambdaIntegration("StationIntegration", reader),
     });
   }
   new CfnOutput(stack, "WellApiUrl", { value: api.apiEndpoint });

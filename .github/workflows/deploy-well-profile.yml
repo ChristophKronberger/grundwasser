@@ -9,6 +9,7 @@ on:
       - 'backend/lambda/pom.xml'
       - 'backend/lambda/src/main/resources/**'
       - 'backend/core/src/main/resources/**'
+      - 'backend/core/src/main/java/at/grundwasser/importer/Stations.java'
       - 'backend/core/src/main/java/at/grundwasser/well/**'
       - 'backend/core/src/main/java/at/grundwasser/measurements/**'
       - 'backend/lambda/src/main/java/at/grundwasser/lambda/http/**'
@@ -23,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        handler: [well-profile, measurements]
+        handler: [well-profile, measurements, stations]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -73,10 +74,16 @@ jobs:
         with:
           aws-region: eu-north-1
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-      - name: Update profile Lambda
+      - name: Update profile and measurement Lambdas
         if: steps.ready.outputs.ready == 'true'
         run: |
           aws lambda update-function-code --function-name grundwasser-main-well-profile --zip-file fileb://well-profile.zip --query LastUpdateStatus --output text
           aws lambda wait function-updated --function-name grundwasser-main-well-profile
           aws lambda update-function-code --function-name grundwasser-main-measurements --zip-file fileb://measurements.zip --query LastUpdateStatus --output text
           aws lambda wait function-updated --function-name grundwasser-main-measurements
+
+      - name: Update stations Lambda
+        if: steps.ready.outputs.ready == 'true' && vars.STATIONS_FUNCTION_NAME == 'grundwasser-main-stations'
+        run: |
+          aws lambda update-function-code --function-name grundwasser-main-stations --zip-file fileb://stations.zip --query LastUpdateStatus --output text
+          aws lambda wait function-updated --function-name grundwasser-main-stations

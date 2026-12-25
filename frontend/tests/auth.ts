@@ -1,10 +1,12 @@
+import { mockStations } from './stations';
 import { expect, type Page } from '@playwright/test';
 
 import { mockMeasurements } from './measurements';
 export const endpoint = 'https://cognito-idp.eu-north-1.amazonaws.com/';
 export async function mockAuth(page: Page) {
   await mockMeasurements(page);
-  const mock = { first: false, reject: false, failure: "NotAuthorizedException", calls: [] as string[] };
+  const stations = await mockStations(page);
+  const mock = { stations, first: false, reject: false, failure: "NotAuthorizedException", calls: [] as string[] };
   await page.route(endpoint + '**', async route => {
     const action = route.request().headers()['x-amz-target']?.split('.').pop() ?? '';
     mock.calls.push(action);

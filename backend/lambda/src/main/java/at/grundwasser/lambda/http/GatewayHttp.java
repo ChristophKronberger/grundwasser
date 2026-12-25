@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.Locale;
 
-/** API Gateway v2 conventions shared by both private endpoints. */
+/** API Gateway v2 conventions shared by the protected endpoints. */
 final class GatewayHttp {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 

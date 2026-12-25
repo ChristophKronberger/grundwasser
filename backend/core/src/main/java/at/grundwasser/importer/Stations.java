@@ -14,6 +14,10 @@ public final class Stations {
         ids = new HashSet<>(Arrays.asList(configuration.split(",")));
     }
 
+    public java.util.List<String> selectedIds() {
+        return ids.stream().sorted().toList();
+    }
+
     boolean includes(String id) {
         return ids.contains(id);
     }
