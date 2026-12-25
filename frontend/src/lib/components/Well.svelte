@@ -32,7 +32,7 @@
   });
   let estimated = $derived(row.pumpCoverCm?.estimated || row.suctionCoverCm?.estimated || row.waterCm?.estimated);
 </script>
-<div class="card">
+<div class="card shaft">
   <h2>Brunnenquerschnitt</h2>
   <svg viewBox="0 0 310 270" role="img" aria-label={'Schematischer unterer Schacht, Wassersäule ' + formatCm(row.waterCm) + ', Überdeckung der Pumpe ' + formatCm(row.pumpCoverCm) + ', Überdeckung der Ansaugung ' + formatCm(row.suctionCoverCm)}>
     <rect x="44" y="12" width="104" height="233" rx="4" fill="var(--bg)" stroke="var(--line)" stroke-width="8"/>

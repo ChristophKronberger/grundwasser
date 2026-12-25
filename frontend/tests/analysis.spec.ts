@@ -31,11 +31,13 @@ test.use({hasTouch:true});
 for(const width of [360,1280])test('AN-01–06 Vergleich '+width,async({page})=>{
   await page.setViewportSize({width,height:800});
   await setup(page);await open(page);
-  const series=page.getByRole('region',{name:'OÖ · 000001'});
+  const series=page.getByRole('region',{name:'Pegelvergleich'});
   await expect(series).toContainText('unvollständig');
-  await expect(series.locator('path')).toHaveAttribute('d',/^M[^M]*L[^M]*$/);
+  await expect(series.locator('[data-series^=OÖ] path')).toHaveAttribute('d',/^M[^M]*L[^M]*$/);
+  await series.getByRole('button',{name:/eHYD/}).click();
   await expect(page.getByText('103 m ü.A.',{exact:false})).toBeVisible();
-  const well=page.getByRole('region',{name:'Nutzbare Wassersäule'});
+  const well=page.getByRole('region',{name:'Pegelvergleich'});
+  await well.getByRole('button',{name:/Lichtlot/}).click();
   await well.locator('.canvas').tap({position:{x:70,y:50}});
   await expect(well).toContainText('60 cm');
   await well.getByLabel('Nächste Messung').focus();
@@ -58,10 +60,11 @@ test('AN-07 ohne Daten kein Beispieldatum',async({page})=>{
 test('AN-07 Teilfehler und Wiederholung',async({page})=>{
   const {mock}=await setup(page);mock.fail=true;await open(page);
   await expect(page.getByRole('alert')).toContainText('OÖ');
+  await page.getByRole('button',{name:/Lichtlot/}).click();
   await expect(page.getByText(/72 cm/)).toBeVisible();
   mock.fail=false;
   await page.getByText('Erneut laden').click();
-  await expect(page.getByRole('region',{name:'OÖ · 000001'})).toBeVisible();
+  await expect(page.getByRole('region',{name:'Pegelvergleich'})).toBeVisible();
 });
 test('AN-08 verspätete Antwort nach Abmeldung',async({page})=>{
   const {mock}=await setup(page);
@@ -83,9 +86,33 @@ test('AN-08 Zeitraumwechsel verwirft laufende Anfrage auch ohne CSV',async({page
   await expect.poll(()=>mock.calls).toBeGreaterThan(0);
   mock.delay=Promise.resolve();
   await page.getByRole('radio',{name:'30 Tage'}).click();
-  const series=page.getByRole('region',{name:'OÖ · 000001'});
+  const series=page.getByRole('region',{name:'Pegelvergleich'});
   await expect(series).toContainText('Stundenmittel');
   release();
   await expect(page.getByText('eHYD · Monatsmittel · Keine Werte im Zeitraum.')).toBeVisible();
   await expect(series).not.toContainText('Tagesmittel');
+});
+test('DG-08 delayed data keeps the axis fixed and allows focus on measurements',async({page})=>{
+  const {mock}=await setup(page);
+  let release!:()=>void;
+  mock.delay=new Promise(resolve=>{release=resolve;});
+  await open(page);
+  const own=page.getByRole('region',{name:'Pegelvergleich'});
+  const loading=page.locator('.loading.graph');
+  await expect(loading).toBeVisible();
+  const box=await loading.boundingBox();
+  release();
+  await expect(own).toBeVisible();
+  expect((await own.boundingBox())!.height).toBeCloseTo(box!.height,0);
+  await expect(own.locator('.canvas svg')).toHaveCount(1);
+  await expect(own.locator('[data-series]')).toHaveCount(3);
+  const first=own.locator('[data-series=Lichtlot] circle').first();
+  const x=await first.getAttribute('cx');
+  await own.getByRole('button',{name:/Lichtlot/}).click();
+  expect(await first.getAttribute('cx')).toBe(x);
+  await page.getByRole('radio',{name:'Gesamt'}).click();
+  await page.getByRole('button',{name:'Auf Messzeitraum zoomen'}).click();
+  await expect(own.locator('.period')).toHaveText('16.12.2032 – 21.12.2032');
+  await page.getByRole('button',{name:'Zurücksetzen'}).click();
+  await expect(own.locator('.period')).toContainText('01.09.2032');
 });

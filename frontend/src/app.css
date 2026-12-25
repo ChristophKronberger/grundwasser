@@ -35,3 +35,10 @@ p { margin: 0; }
 }
 .primary { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 16px; border-radius:12px; background:var(--accent); color:var(--surface); font-weight:650; }
 .primary:disabled { opacity:.65; }
+
+.summary {min-height:450px}
+.shaft {min-height:450px}
+.shaft > svg {width:100%;max-width:330px;margin:auto}
+.graph {min-height:680px}
+:root {--station:#955008;--history:#77539d}
+@media(prefers-color-scheme:dark){:root{--station:#f8bc79;--history:#cfaff7}}

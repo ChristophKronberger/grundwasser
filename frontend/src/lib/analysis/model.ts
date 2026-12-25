@@ -8,8 +8,8 @@ type Edge = {first:string;last:string};
 export type Coverage = {id:string; DAY?:Edge; HOUR?:Edge; MONTH?:Edge};
 export type Raw = {time:string; resolution:'HOUR'|'DAY'; value?:number; hours:number; quality:string};
 export type Month = {month:string;value?:number;quality:string;status?:string};
-export type Point = {at:number; next?:number; value?:number; high?:number; label:string; detail:string};
-export type Plot = {title:string;unit:string;points:Point[]};
+export type Point = {at:number; complete?:boolean; actual?:number; estimated?:boolean; next?:number; value?:number; high?:number; label:string; detail:string};
+export type Plot = {comparison?:boolean;title:string;unit:string;points:Point[]};
 export const day = 86400000;
 const iso = (d:Date) => d.toISOString().slice(0,10);
 const shift = (date:string,n:number) => iso(new Date(Date.parse(date)+n*day));
@@ -49,23 +49,34 @@ export function windows(edges:Coverage[],source:'history'|'series',range:Window)
   const periods=edges.map(e=>bounds(extent([e],source),'all')).filter(w=>!!w);
   const result:Window[]=[];
   if(!periods.length)return result;
-  const monthly=source==='history';
-  let cursor=monthly?range.from.slice(0,7)+'-01':range.from;
+  if(source==='series'){
+    // Anchor at the newest day so overlapping ranges reuse the same requests.
+    const first=periods.map(p=>p.from).sort()[0];
+    const last=periods.map(p=>p.to).sort().at(-1)!;
+    let to=last<range.to?last:range.to;
+    while(to>=range.from && to>=first){
+      const start=shift(to,-30);
+      const from=[start,first,range.from].sort().at(-1)!;
+      if(periods.some(p=>p.from<=to && p.to>=from))result.unshift({from,to});
+      to=shift(from,-1);
+    }
+    return result;
+  }
+  let cursor=range.from.slice(0,7)+'-01';
   while(cursor<=range.to) {
     const next=new Date(cursor);
-    if(monthly)next.setUTCMonth(next.getUTCMonth()+120);
-    else next.setUTCDate(next.getUTCDate()+31);
+    next.setUTCMonth(next.getUTCMonth()+120);
     const end=iso(new Date(next.getTime()-day));
     const to=end<range.to?end:range.to;
     if(periods.some(p=>p.from<=to && p.to>=cursor))
-      result.push({from:cursor.slice(0,monthly?7:10),to:to.slice(0,monthly?7:10)});
+      result.push({from:cursor.slice(0,7),to:to.slice(0,7)});
     cursor=iso(next);
   }
   return result;
 }
 export function manual(rows:MeasurementRow[],w:Window):Point[] {
   return rows.filter(r=>r.date>=w.from && r.date<=w.to).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>({
-    at:Date.parse(r.date+'T'+r.time+'Z'),value:r.usableCm?.min,high:r.usableCm?.interval?r.usableCm.max:undefined,
+    at:Date.parse(r.date+'T'+r.time+'Z'),value:r.usableCm?.min,estimated:r.usableCm?.estimated,high:r.usableCm?.interval?r.usableCm.max:undefined,
     label:dateLabel(r.date)+' · '+r.time,
     detail:formatCm(r.usableCm)+' · Abstich '+r.depthM.replace('.',',')+' m '+explanation(r.reasonCode)
   }));
@@ -103,8 +114,8 @@ export function publicPoints(rows:Raw[],range:Range):Point[] {
       const hours=daily?daily.hours:valid.length;
       const value=daily?daily.value:hours?valid.reduce((a,b)=>a+b,0)/hours:undefined;
       const at=Date.parse(date);
-      points.push({at,next:at+day,value,label:dateLabel(date),
-        detail:value==null?'Datenlücke':metres.format(value)+' m · Tagesmittel MEZ'+(hours<24?' · unvollständig ('+hours+'/24 h)':'')});
+      points.push({at,next:at+day,value,complete:daily?.quality==="SOURCE" || hours===24,label:dateLabel(date),
+        detail:value==null?'Datenlücke':daily?.quality==='SOURCE'?metres.format(value)+' m · Tageswert Hydro OÖ':metres.format(value)+' m · Tagesmittel MEZ'+(hours<24?' · unvollständig ('+hours+'/24 h)':'')});
     }
   }
   return points.sort((a,b)=>a.at-b.at);

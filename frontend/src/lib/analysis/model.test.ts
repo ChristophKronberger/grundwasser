@@ -73,3 +73,20 @@ it('lädt 600 Monatsmittel in fünf Fenstern und nutzt sie beim erneuten Aufruf 
   expect((await run()).plots[0].points.at(-1)?.label).toBe('12.2019');
   expect(fetch).toHaveBeenCalledTimes(5);
 });
+it('DG-09 bounds concurrency and reuses annual windows across filters',async()=>{
+  vi.stubEnv('PUBLIC_WELL_API_URL','https://testapi.execute-api.eu-north-1.amazonaws.com');
+  let active=0,peak=0;
+  const fetch=vi.fn(async ()=>{
+    peak=Math.max(peak,++active);
+    await Promise.resolve();
+    active--;
+    return {ok:true,json:async()=>({stations:[]})};
+  });
+  vi.stubGlobal('fetch',fetch);
+  const load=loader();
+  const edges=[{id:'1',DAY:{first:'2020-01-01',last:'2020-12-31'}}];
+  for(const range of ['year','all'] as const)
+    await load('series',edges,range,{from:range==='year'?'2020-01-01':'1990-01-01',to:'2020-12-31'},new AbortController().signal);
+  expect(peak).toBe(4);
+  expect(fetch).toHaveBeenCalledTimes(12);
+});

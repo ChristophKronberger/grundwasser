@@ -8,16 +8,16 @@ Status **Umgesetzt**. Alle Beispiele sind synthetisch.
 
 ## Requirements
 
-### Requirement: Erkennbare Demo (Q-04)
-Pegel MUST private Übersicht, Messungen und Brunnenprofil klar von den deutschsprachigen schreibgeschützten Beispielansichten trennen.
+### Requirement: Erkennbare Datenquellen (Q-04)
+Pegel MUST eigene Messungen und öffentliche Messdaten in deutscher Sprache eindeutig kennzeichnen.
 
 #### Scenario: FE-01 Direkteinstieg
 - **WHEN** ein Bereich ohne Sitzung geöffnet wird
-- **THEN** erscheint zuerst die Anmeldung, danach derselbe Bereich mit Name, Logo und Seitentitel. Analyse und Messstellen zeigen „Demo · Beispieldaten“, das Profil „Privates Brunnenprofil“. Übersicht und Messungen zeigen nur eigene Daten oder einen expliziten Leer- oder Fehlerzustand.
+- **THEN** erscheint zuerst die Anmeldung, danach derselbe Bereich mit Name, Logo und Seitentitel. Die Analyse zeigt „Brunnen und Messstellen“, Messstellen zeigen „Öffentliche Messdaten“, das Profil „Privates Brunnenprofil“. Übersicht und Messungen zeigen nur eigene Daten oder einen expliziten Leer- oder Fehlerzustand.
 
 #### Scenario: FE-02 Datenquellen
 - **WHEN** die statische App genutzt wird
-- **THEN** sind neben lokalen Ressourcen nur Cognito und die geschützten Profil- und Messschnittstellen erlaubt. Der Build enthält keine echten privaten Daten oder Zugangsdaten. Beispielreihen bleiben frei von privaten Messungen und Profilwerten.
+- **THEN** sind neben lokalen Ressourcen nur Cognito und die geschützten Profil-, Mess- und Stationsschnittstellen erlaubt. Der Build enthält keine echten privaten Daten oder Zugangsdaten. Die App enthält keine synthetischen Messreihen.
 
 ### Requirement: Responsive Navigation (Q-07)
 Die Oberfläche MUST Übersicht, Messungen, Messstellen, Analyse und Einstellungen per Touch und Tastatur erreichbar machen und den aktiven Bereich kennzeichnen.
@@ -46,7 +46,7 @@ Die Übersicht MUST die letzte manuelle Messung mit nutzbarer Wassersäule als H
 - **THEN** werden Unsicherheiten pro Kennzahl sichtbar. Die Skizze erfindet keine Marken. Bei fehlender Vergleichbarkeit gibt es keine numerische Veränderung. Die jüngste Messung bleibt auch bei unbekanntem Nutzwert sichtbar.
 
 ### Requirement: Verlauf und weitere Bereiche (F-08)
-Die Übersicht MUST nutzbare Wassersäulen als einzelne manuelle Datenpunkte nach Messzeit darstellen. Die Analyse bleibt eine getrennte Demo.
+Die Übersicht MUST nutzbare Wassersäulen als einzelne manuelle Datenpunkte nach Messzeit darstellen. Die Analyse zeigt ausschließlich echte Messdaten oder die zugehörigen Leer- und Fehlerzustände.
 
 #### Scenario: FE-08 Zeitraum und Lücken
 - **WHEN** zwischen 7 Tagen, 30 Tagen, 1 Jahr und Gesamt gewechselt wird
@@ -58,7 +58,7 @@ Die Übersicht MUST nutzbare Wassersäulen als einzelne manuelle Datenpunkte nac
 
 #### Scenario: FE-10 Weitere Seiten
 - **WHEN** Messungen, Messstellen und Einstellungen geöffnet werden
-- **THEN** zeigen sie die privaten Tageswerte absteigend mit Abstich und beiden Wassersäulen, Beispielstationen mit Zeitpunkt und Einheit sowie die aktive Anzeigeeinstellung und den Zugang zu „Mein Brunnen“.
+- **THEN** zeigen sie die privaten Tageswerte absteigend mit Abstich und beiden Wassersäulen, konfigurierte OÖ-Stationen mit Zeitpunkt, Einheit und Datenstatus sowie die aktive Anzeigeeinstellung und den Zugang zu „Mein Brunnen“.
 
 ### Requirement: Statische Auslieferung (Q-07)
 Das Frontend MUST mit der vorhandenen Pipeline statisch auslieferbar sein.

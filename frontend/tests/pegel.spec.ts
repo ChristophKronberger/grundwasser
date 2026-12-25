@@ -93,7 +93,7 @@ test('Textkontrast in beiden Farbschemata', async({page})=>{
         const channels=rgb.match(/[0-9.]+/g)!.slice(0,3).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
         return channels[0]*.2126+channels[1]*.7152+channels[2]*.0722;
       };
-      return [['--text','--surface'],['--muted','--surface'],['--muted','--bg'],['--accent','--tint'],['--water','--surface']].map(([a,b])=>{
+      return [['--text','--surface'],['--muted','--surface'],['--muted','--bg'],['--accent','--tint'],['--accent','--surface'],['--water','--surface']].map(([a,b])=>{
         const values=[luminance(a),luminance(b)].sort((a,b)=>a-b);
         return (values[1]+.05)/(values[0]+.05);
       });

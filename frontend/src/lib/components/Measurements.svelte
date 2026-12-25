@@ -3,7 +3,7 @@
   import { createMeasurements } from '../measurements/store';
   import type { MeasurementRow } from '../measurements/types';
   const data = createMeasurements();
-  let { children }: { children: Snippet<[MeasurementRow[], typeof data]> } = $props();
+  let { children,loading }: { loading?:Snippet;  children: Snippet<[MeasurementRow[], typeof data]> } = $props();
   onMount(() => {
     const hide = () => flushSync(data.clear);
     const restore = (e: PageTransitionEvent) => { if (e.persisted) void data.load(); };
@@ -20,7 +20,7 @@
 {#if $data.status === 'ready'}
   {@render children($data.rows, data)}
 {:else if $data.status === 'loading'}
-  <p role="status">Messungen werden geladen …</p>
+  {#if loading}{@render loading()}{:else}<p role="status">Messungen werden geladen …</p>{/if}
 {:else}
   <section class="card stack">
     <p role="alert">{$data.status === 'saved-stale' ? 'Gespeichert. Die aktualisierte Liste konnte nicht geladen werden.' : 'Messungen konnten nicht geladen werden.'}</p>

@@ -11,22 +11,30 @@ export function loader() {
   return async (source:Source,edges:Coverage[],range:Range,period:Window,signal:AbortSignal):Promise<Result>=>{
     const groups=new Map<string,Station>();
     let failed=false;
-    for(const window of windows(edges,source,period)) {
-      if(signal.aborted)break;
-      try {
+    const requests=windows(edges,source,period);
+    const batches:Station[][]=[];
+    let cursor=0;
+    async function worker(){
+      while(!signal.aborted && cursor<requests.length){
+        const index=cursor++;
+        const window=requests[index];
         const key=source+window.from+window.to;
-        const stations=cache.get(key)??await stationData<Station>(source,signal,window);
-        if(signal.aborted)break;
-        for(const station of stations) {
-          const group=groups.get(station.id)??{id:station.id,points:[],months:[]};
-          if(source==='history')group.months.push(...station.months);
-          else group.points.push(...station.points);
-          groups.set(station.id,group);
+        try {
+          const stations=cache.get(key)??await stationData<Station>(source,signal,window);
+          if(signal.aborted)return;
+          cache.set(key,stations);
+          batches[index]=stations;
+        } catch {
+          if(!signal.aborted)failed=true;
         }
-        cache.set(key,stations);
-      } catch {
-        if(!signal.aborted)failed=true;
       }
+    }
+    await Promise.all(Array.from({length:Math.min(4,requests.length)},worker));
+    for(const station of batches.flat()) {
+      const group=groups.get(station.id)??{id:station.id,points:[],months:[]};
+      if(source==='history')group.months.push(...station.months);
+      else group.points.push(...station.points);
+      groups.set(station.id,group);
     }
     const plots=Array.from(groups.values(),s=>source==='history'
       ? {title:'eHYD · '+s.id,unit:'m ü.A.',points:monthly(s.months)}
