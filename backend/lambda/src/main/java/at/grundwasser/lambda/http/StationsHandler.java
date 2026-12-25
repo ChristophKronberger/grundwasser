@@ -25,18 +25,20 @@ public final class StationsHandler implements RequestStreamHandler {
     private final Function<QueryRequest, QueryResponse> query;
     private final String table;
 
-    // Lazy initialization keeps SDK clients out of native image build time.
+    // Construct SDK clients per Lambda instance so region resolution happens at runtime.
     private static class Clients {
-        static final SsmClient SSM = SsmClient.builder()
+        final SsmClient ssm = SsmClient.builder()
                 .httpClientBuilder(UrlConnectionHttpClient.builder()).build();
-        static final DynamoDbClient DB = DynamoDbClient.builder()
+        final DynamoDbClient db = DynamoDbClient.builder()
                 .httpClientBuilder(UrlConnectionHttpClient.builder()).build();
     }
 
-    public StationsHandler() {
+    public StationsHandler() { this(new Clients()); }
+
+    private StationsHandler(Clients clients) {
         this(System.getenv("WELL_OWNER_SUB"), System.getenv("SERIES_TABLE"),
-            () -> Clients.SSM.getParameter(p -> p.name(System.getenv("STATION_PARAMETER"))
-                    .withDecryption(true)).parameter().value(), request -> Clients.DB.query(request));
+            () -> clients.ssm.getParameter(p -> p.name(System.getenv("STATION_PARAMETER"))
+                    .withDecryption(true)).parameter().value(), request -> clients.db.query(request));
     }
 
     StationsHandler(String owner, String table, Supplier<String> selection,
