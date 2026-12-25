@@ -145,8 +145,12 @@ export function addWellApi(stack: Stack, bucket: IBucket, packagePath: string | 
     reader.addToRolePolicy(new PolicyStatement({
       actions: ["dynamodb:Query"],
       resources: [stack.formatArn({ service: "dynamodb", resource: "table", resourceName: stations.tableName })],
-      conditions: { "ForAllValues:StringLike": { "dynamodb:LeadingKeys": ["??????#HOUR"] } },
+      conditions: { "ForAllValues:StringLike": { "dynamodb:LeadingKeys": ["??????#HOUR", "??????#MONTH"] } },
     }));
+    api.addRoutes({
+      path: "/stations/history", methods: [HttpMethod.GET], authorizer,
+      integration: new HttpLambdaIntegration("StationHistoryIntegration", reader),
+    });
     api.addRoutes({
       path: "/stations", methods: [HttpMethod.GET], authorizer,
       integration: new HttpLambdaIntegration("StationIntegration", reader),

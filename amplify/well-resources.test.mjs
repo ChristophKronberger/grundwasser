@@ -144,4 +144,45 @@ test("stations are query-only with JWT, restricted source and no bucket credenti
   assert.match(JSON.stringify(policy), /parameter\/grundwasser\/main\/stations/);
   assert.match(JSON.stringify(policy), /table\/TestSeries/);
   assert.match(JSON.stringify(policy), /#HOUR/);
+  assert.match(JSON.stringify(policy), /#MONTH/);
+  template.hasResourceProperties("AWS::ApiGatewayV2::Route", {
+    RouteKey:"GET /stations/history", AuthorizationType:"JWT"
+  });
+});
+
+test("historical import isolates incoming versions, archive, failures and monthly writes", async () => {
+  const { addHistory } = await import("./history-resources.ts");
+  const { Code } = await import("aws-cdk-lib/aws-lambda");
+  const stack = new Stack(new App(), "HistoryTest");
+  addHistory(stack,Code.fromAsset("amplify"),"TestSeries");
+  const template = Template.fromStack(stack);
+  template.hasResource("AWS::S3::Bucket", {
+    DeletionPolicy:"Retain", Properties: {
+      BucketEncryption:Match.anyValue(), VersioningConfiguration:{ Status:"Enabled" },
+      PublicAccessBlockConfiguration:{ BlockPublicAcls:true, IgnorePublicAcls:true,
+        BlockPublicPolicy:true, RestrictPublicBuckets:true },
+    },
+  });
+  const policy = Object.entries(template.findResources("AWS::IAM::Policy"))
+    .find(([name])=>name.startsWith("HistoryImport"))[1].Properties.PolicyDocument.Statement;
+  const actions = policy.flatMap(p=>p.Action);
+  assert.deepEqual(actions.sort(),["dynamodb:PutItem","s3:GetObjectVersion","s3:ListBucket",
+    "s3:PutObject","sqs:GetQueueAttributes","sqs:GetQueueUrl","sqs:SendMessage","ssm:GetParameter"]);
+  assert.deepEqual(policy.find(p=>p.Action==="dynamodb:PutItem").Condition,
+    {"ForAllValues:StringLike":{"dynamodb:LeadingKeys":["??????#MONTH"]}});
+  const writes = JSON.stringify(policy.find(p=>p.Action==="s3:PutObject"));
+  assert.match(writes,/archive/);
+  assert.match(writes,/reports/);
+  assert.doesNotMatch(writes,/incoming/);
+  assert.match(JSON.stringify(policy),/incoming\/\*\.csv/);
+  const config = Object.values(template.findResources("Custom::S3BucketNotifications"))[0]
+    .Properties.NotificationConfiguration.LambdaFunctionConfigurations;
+  assert.equal(config.length,1);
+  assert.deepEqual(config[0].Events,["s3:ObjectCreated:*"]);
+  assert.deepEqual(config[0].Filter.Key.FilterRules.map(r=>r.Value).sort(),[".csv","incoming/"]);
+  template.hasResourceProperties("AWS::Lambda::EventInvokeConfig",{
+    MaximumRetryAttempts:2, MaximumEventAgeInSeconds:21600,
+    DestinationConfig:{OnFailure:{Destination:Match.anyValue()}},
+  });
+  template.hasResourceProperties("AWS::SQS::Queue",{SqsManagedSseEnabled:true,MessageRetentionPeriod:1209600});
 });

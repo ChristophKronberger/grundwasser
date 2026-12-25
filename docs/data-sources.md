@@ -92,3 +92,23 @@ Eigene reale Messwerte, Brunnenkoordinaten, Standortangaben und identifizierende
 - Historische Reihen und ihre Überschneidungen mit aktuellen Exporten erheben.
 - Unterstützte Formate, Zeitfenster, Abrufgrenzen und die Nutzungsbedingungen verifizieren.
 - Synthetische Testdateien für überlappende Exporte, Fehlwerte, Zeitumrechnung und korrigierte Beobachtungen erstellen.
+
+## 6. Tages- und Stundenarchive ab 2020
+
+Stand 25.12.2026. Für die Monatsreihe gilt weiterhin der manuelle eHYD-Download. Der private S3-Import unterstützt ausschließlich Monatsmittel. Die feinere Auflösung bleibt separat zu prüfen.
+
+- Die [Beschreibung von Hydro OÖ, Abschnitt Download](https://www.land-oberoesterreich.gv.at/files/ogd/hydro/HDOOE_Dokumente/20230314_Beschreibung_HydroWebsite.pdf#page=12) nennt stationsabhängige Excel-Downloads bis zu einem Jahr. Damit ist eine durchgängige Zeitreihe seit 2020 nicht belegt.
+- [eHYD Aktuelle Daten, Seite 4](https://ehyd.gv.at/assets/eHYD/pdf/Aktuelle_Daten.pdf#page=4) beschreibt die Darstellung der Tagesmittel über elf Monate. Die Grafik belegt keinen maschinenlesbaren Langzeitexport.
+- Im [eHYD-Archiv](https://ehyd.gv.at/assets/documents/eHYD_Allgemein.pdf#page=13) die angebotenen Reihen je Station prüfen. Für eine durchgängige feinere Reihe die Verfügbarkeit beim [Hydrographischen Dienst des Landes OÖ](https://www.land-oberoesterreich.gv.at/hydro.htm) klären. Vor einer Übernahme Originaleinheit, Bezugssystem, Zeitstempel, Messintervall, Prüfung, Lücken und Nutzungsrechte dokumentieren.
+
+### Anfragevorlage für den privaten Gebrauch
+
+Betreff – Historische Grundwasserstände ab 1. Jänner 2020
+
+Sehr geehrte Damen und Herren,
+
+für einen privaten Vergleich mit eigenen Messungen suche ich für die Messstellen [HZB-Nummern] die verfügbaren Grundwasserstände vom 1. Jänner 2020 bis heute. Können Sie mir Stundenwerte oder alternativ Tagesmittel als CSV samt Stammdaten bereitstellen oder eine Downloadmöglichkeit nennen?
+
+Ich benötige Angaben zu Einheit und Höhenbezug, Zeitbasis einschließlich Sommerzeit, Intervallgrenzen, Mittelwertbildung, Qualitätskennzeichen, Fehlwerten und etwaigen Änderungen des Messbezugs. Welche Zeiträume sind geprüft und welche Lücken sind bekannt? Welche Bedingungen und allfälligen Kosten gelten für private Speicherung, Auswertung und Aktualisierung?
+
+Vielen Dank und freundliche Grüße

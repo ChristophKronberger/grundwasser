@@ -52,4 +52,45 @@ class StationsHandlerTest {
         assertFalse(out.toString().contains("PRIVATE"));
         assertFalse(out.toString().contains("000001"));
     }
+    private String history(String params) {
+        return event.replace("/stations","/stations/history").replace("{\"id\":\"999999\"}",params);
+    }
+    @Test void window() throws Exception {
+        var reader = new StationsHandler("test","table",()->"000001",q->QueryResponse.builder().build());
+        var valid = history("{\"from\":\"2020-01\",\"to\":\"2029-12\"}");
+        var result = reader.handle(json.readTree(valid));
+        assertEquals(200,result.path("statusCode").asInt());
+        assertEquals(0,json.readTree(result.path("body").asText()).at("/stations/0/coverage").size());
+        var guarded = new StationsHandler("test","table",()->fail("selection"),q->fail("query"));
+        for (String bad : List.of(history("{}"),history("{\"id\":1}"),valid.replace("2029-12","2030-01"),
+                valid.replace("2029-12","2019-12"),valid.replace("2029-12","2029-13"),
+                valid.replace("\"from\"","\"id\":1,\"from\"")))
+            assertEquals(400,guarded.handle(json.readTree(bad)).get("statusCode").asInt());
+        for (String bad : List.of(valid.replace("test","other"),valid.replace("access","id"),"{}"))
+            assertEquals(403,guarded.handle(json.readTree(bad)).get("statusCode").asInt());
+    }
+    @Test void pages() throws Exception {
+        var reader = new StationsHandler("test","table",()->"000001",q->{
+            assertEquals("000001#MONTH",q.expressionAttributeValues().get(":s").s());
+            var page = QueryResponse.builder();
+            var point = new HashMap<>(Map.of("updated",fromS("2032-05-01T10:00:00Z"),"status",fromS("ok")));
+            if (q.exclusiveStartKey().isEmpty()) {
+                page.lastEvaluatedKey(Map.of("series",fromS("000001#MONTH")));
+                point.put("time",fromS("2032-01-01T00:00"));
+                point.put("quality",fromS("SOURCE"));
+                point.put("value",fromN("0"));
+            } else {
+                point.put("time",fromS("2032-02-01T00:00"));
+                point.put("quality",fromS("GAP"));
+            }
+            return page.items(List.of(point)).build();
+        });
+        var result = reader.handle(json.readTree(history("{\"from\":\"2032-01\",\"to\":\"2032-03\"}")));
+        assertEquals("no-store",result.at("/headers/Cache-Control").asText());
+        var months = json.readTree(result.path("body").asText()).at("/stations/0/months");
+        assertEquals("0",months.at("/0/value").asText());
+        assertEquals("GAP",months.at("/1/quality").asText());
+        assertEquals("MISSING",months.at("/2/quality").asText());
+        assertFalse(months.get(2).has("retrieved"));
+    }
 }

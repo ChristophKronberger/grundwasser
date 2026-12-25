@@ -1,0 +1,60 @@
+name: Deploy historical import
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'release/pegel-api']
+    paths:
+      - 'backend/**/pom.xml'
+      - 'backend/core/src/**'
+      - 'backend/lambda/src/main/resources/**'
+      - 'backend/lambda/src/**/history/**'
+      - 'amplify/history*.ts'
+      - '.github/workflows/deploy-history.yml'
+permissions:
+  contents: read
+concurrency: groundwater-history
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Verify native history handler
+        run: |
+          mvn -B -f backend/pom.xml verify -Dquarkus.lambda.handler=historical-import -Dnative -Dquarkus.native.container-build=true
+          unzip -tq backend/lambda/target/function.zip
+          mv backend/lambda/target/function.zip historical-import.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-history
+          path: historical-import.zip
+          retention-days: 7
+          if-no-files-found: error
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    environment: history
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        if: vars.HISTORY_FUNCTION_NAME == 'grundwasser-main-history'
+        with:
+          name: native-history
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: vars.HISTORY_FUNCTION_NAME == 'grundwasser-main-history'
+        with:
+          aws-region: eu-north-1
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+      - name: Update historical import
+        if: vars.HISTORY_FUNCTION_NAME == 'grundwasser-main-history'
+        run: |
+          aws lambda update-function-code --function-name grundwasser-main-history --zip-file fileb://historical-import.zip --query LastUpdateStatus --output text
+          aws lambda wait function-updated --function-name grundwasser-main-history

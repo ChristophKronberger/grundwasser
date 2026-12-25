@@ -70,3 +70,42 @@ Für Code-Deployments die Rolle aus `infra/well-profile-deployment.yaml` einmali
 Die URL aus `WellApiUrl` als Environment-Variable `PUBLIC_WELL_API_URL` für frontend setzen. Vor dem Frontend-Deployment mit einem isolierten Stack, eigenem synthetischen Profil und eigenen Testkonten 404 bei fehlendem Profil, Zugriff mit gültigem Betreiber-Access-Token sowie Ablehnung fehlender, abgelaufener, poolfremder und kontofremder Tokens prüfen. Danach Deploy frontend starten und den anonymen Profilzugriff ohne Schreibvorgang prüfen.
 
 Zur Rücknahme die API-Routen oder den Lambda-Zugriff deaktivieren und die letzte funktionierende Frontend-Version veröffentlichen. Der existierende S3-Bucket mit allen Profilversionen und die CLI bleiben erhalten. Zur Wiederherstellung eines älteren Profilstands das CLI-Verfahren aus `docs/brunnenkonfiguration.md` nutzen.
+
+## Historische Stationsdaten
+
+### Erstbereitstellung und Rücknahme
+
+1. Über den Branch `release/pegel-api` die Artefakte native-history und native-stations für denselben Commit bauen. Auf einem Linux-x86_64-Runner prüfen und die ZIPs im privaten CDK-Asset-Bucket unter `history/<SHA>/historical-import.zip` und `pegel-api/<SHA>/stations.zip` hinterlegen. Die vollständige Commit-SHA verwenden.
+2. Mit Node 22 und installierten Projektabhängigkeiten `node --import tsx amplify/history.ts > history.json` in einem privaten Arbeitsverzeichnis aus dem Projektstamm ausführen (Ausgabe dorthin umleiten). Diese Vorlage als eigenen Stack grundwasser-history mit CAPABILITY_IAM und CDK-Ausführungsrolle ausrollen. AssetBucket, HistoryRelease und SeriesTableName angeben. Die Tabelle und /grundwasser/main/stations stammen vom laufenden Import. HistoryBucketName und HistoryFailureQueue aus den Stack-Ausgaben privat übernehmen.
+3. Den privaten API-Stack wie oben mit neuem StationRelease und unveränderten übrigen Parametern aktualisieren. Die neue JWT-Route GET /stations/history benötigt Query auf #MONTH. Vor der Produktionsfreigabe in einer isolierten Umgebung mit eigener Tabelle, eigener Auswahl und Testidentität prüfen. Keine echten Eingaben in CI.
+4. Environment history auf main beschränken. Die Vorlage infra/history-deployment.yaml mit CAPABILITY_NAMED_IAM und dem exakten GitHubSubject für das Environment ausrollen. DeploymentRoleArn als AWS_ROLE_ARN setzen. Erst nach erfolgreichem Test HISTORY_FUNCTION_NAME auf grundwasser-main-history setzen. Der Workflow aktualisiert nur den Funktionscode. Infrastrukturänderungen separat ausrollen.
+5. Zur Rücknahme automatische Updates durch Entfernen der Funktionsvariable stoppen. Das S3-Ereignis vorübergehend im Stack deaktivieren, letztes geprüftes Paket über HistoryRelease wiederherstellen und Ereignis wieder aktivieren. Bei direktem Codeupdate und unverändertem Stackparameter das frühere Paket über UpdateFunctionCode einspielen. Während der Pause eingegangene Versionen gezielt nachholen. Bucket und Tabelle behalten. Eine Coderücknahme ändert bereits importierte Werte nicht.
+
+### Privater Upload
+
+Originaldatei außerhalb des Repositorys ablegen. HISTORY_BUCKET und EXPORT_FILE lokal setzen. RETRIEVED_AT ist der tatsächliche Downloadzeitpunkt mit Offset. Synthetisches Beispiel für eine Monatsreihe in m ü.A.
+
+```sh
+RETRIEVED_AT=2032-05-01T10:00:00+02:00
+KEY="incoming/$(uuidgen).csv"
+VERSION=$(aws s3api put-object --bucket "$HISTORY_BUCKET" --key "$KEY" \
+  --body "$EXPORT_FILE" --metadata "retrieved-at=$RETRIEVED_AT" --query VersionId --output text)
+ID=$(printf '%s\0%s\0%s' "$HISTORY_BUCKET" "$KEY" "$VERSION" | shasum -a 256 | cut -d' ' -f1)
+aws s3 cp "s3://$HISTORY_BUCKET/reports/$ID.json" - | jq '{status,reason,counts}'
+```
+
+Der Import ist asynchron. Bei fehlendem Bericht später erneut lesen. SUCCESS kann bereits bekannte oder ältere Monate enthalten. REJECTED bedeutet ungültige Eingabe ohne Monatsschreibvorgang. CONFLICT bedeutet abweichender Export mit identischer Abrufzeit. Die betroffenen Bestandswerte bleiben erhalten. Quelle und Zeit prüfen und korrigierte Datei als neue Version hochladen. Für den Wiederaufbau die Originalbytes aus archive/ehyd/ anhand des Manifests prüfen und mit ursprünglichem retrieved-at unter neuem Schlüssel hochladen.
+
+### Technische Fehler
+
+Nach zwei asynchronen Wiederholungen landen endgültig fehlgeschlagene Ereignisse in HistoryFailureQueue (14 Tage). Auch DestinationDeliveryFailures kontrollieren. Fehler beheben, Nachricht privat über ReceiveMessage lesen und nur das ursprüngliche requestPayload nochmals zustellen. Beispiel im privaten temporären Verzeichnis mit umask 077 und gesetzter HISTORY_QUEUE_URL.
+
+```sh
+aws sqs receive-message --queue-url "$HISTORY_QUEUE_URL" --max-number-of-messages 1 \
+  --visibility-timeout 900 --output json > message.json
+jq -e '.Messages[0].Body | fromjson | .requestPayload | select(.Records | length > 0)' message.json > event.json &&
+aws lambda invoke --function-name grundwasser-main-history --cli-binary-format raw-in-base64-out \
+  --payload file://event.json --cli-read-timeout 660 result.json
+```
+
+Nur bei fehlendem FunctionError und nach Kontrolle aller Berichte die Nachricht über DeleteMessage mit ihrem ReceiptHandle bestätigen. Bei erneutem Fehler die Nachricht zur Wiederholung stehen lassen. Versions-IDs unverändert lassen. Lokale Dateien vertraulich behandeln und anschließend entfernen.
