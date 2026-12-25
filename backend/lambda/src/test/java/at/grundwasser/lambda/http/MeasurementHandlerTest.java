@@ -156,4 +156,22 @@ class MeasurementHandlerTest {
         assertFalse(captured.toString().contains("08.06.2032"));
         assertFalse(captured.toString().contains("6,20"));
     }
+
+    @Test void publicViewDoesNotExposeProfileOrRevision() throws Exception {
+        service.save("create",DATE,"11:45","3.45",null,"*");
+        var reader = new PublicReadHandler(() -> service, () -> {throw new AssertionError();});
+        for(String path : List.of("/well","/public/well","/public/stations/history","/measurements"))
+            assertEquals(404,reader.handle(event("GET").put("rawPath",path)).path("statusCode").asInt());
+        assertEquals(405,reader.handle(event("PUT").put("rawPath","/public/measurements")).path("statusCode").asInt());
+        var request=event("GET").put("rawPath","/public/measurements");
+        ((ObjectNode)request.path("requestContext")).remove("authorizer");
+        var result=reader.handle(request);
+        assertFalse(result.path("headers").has("ETag"));
+        var row=JSON.readTree(result.get("body").asText()).at("/rows/0");
+        assertEquals("11:45",row.path("time").asText());
+        assertEquals("3.45",row.path("depthM").asText());
+        assertEquals(10,row.size());
+        assertFalse(row.has("wellId"));
+        assertEquals(1,db.writes);
+    }
 }

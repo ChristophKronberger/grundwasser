@@ -29,10 +29,11 @@
     if(!enabled)return;
     async function run(){
       const signal=active.signal;
+      const publicRows=readings.every(r=>typeof r.currentPhase==='boolean');
       const [snapshot,stations]=await Promise.all([
-        readProfile(signal),edges??stationData<Coverage>('coverage',signal)
+        publicRows?null:readProfile(signal),edges??stationData<Coverage>('coverage',signal)
       ]);
-      const since=snapshot?.profile.aktuellGueltigAb;
+      const since=publicRows?readings.filter(r=>r.currentPhase).map(r=>r.date).sort()[0]:snapshot?.profile.aktuellGueltigAb;
       if(signal.aborted)return;
       if(!since || readings.filter(r=>r.date>=since).length<5)return;
       if(signal.aborted || stations.length!==1)return;
@@ -62,7 +63,7 @@
     </details>
   {:else if message}<p class="muted">{message}</p>{/if}
 {:else if model}
-  <WellSummary latest={estimatedSummary(model,phase)} forecast>
+  <WellSummary latest={estimatedSummary(model,phase,rows)} forecast>
     <p class="muted source">Land OÖ · Station {station}</p>
     <a href="/analyse/">Mit {model.count} Messungen vergleichen →</a>
   </WellSummary>

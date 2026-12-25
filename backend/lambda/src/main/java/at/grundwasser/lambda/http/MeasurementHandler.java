@@ -74,7 +74,7 @@ public final class MeasurementHandler implements RequestStreamHandler {
         return body.path(key).isTextual() ? body.get(key).textValue() : "";
     }
 
-    private static ObjectNode list(MeasurementService.Snapshot snapshot) {
+    static ObjectNode list(MeasurementService.Snapshot snapshot) {
         var body = JSON.createObjectNode();
         var rows = body.putArray("rows");
         for (var item : snapshot.rows()) {

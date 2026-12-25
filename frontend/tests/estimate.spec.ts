@@ -46,3 +46,28 @@ test('WS-02–04 dated estimate and paired chart on mobile',async({page})=>{
   await expect(page.getByText('Schätzung derzeit nicht verfügbar.')).toBeVisible();
   await expect(page.getByText('Letzte manuelle Messung')).toBeVisible();
 });
+
+test('PUB-01 public estimate uses published readings without accessing profile',async({page})=>{
+  await mockAuth(page,false);
+  const api=stationsUrl.replace('/stations','');
+  const dates=[1,2,3,4,5,6].map(d=>'2023-02-0'+d);
+  const rows=dates.map((d,i)=>({...sample(d,30+i),currentPhase:true})).reverse();
+  const id='000002';
+  const unexpected:string[]=[];
+  await page.route(api+'/**',async route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==='/public/measurements')return route.fulfill({json:{rows}});
+    if(path==='/public/stations/coverage')return route.fulfill({json:{stations:[{id,DAY:{first:dates[0],last:dates[5]}}]}});
+    if(path==='/public/stations/series')return route.fulfill({json:{stations:[{id,points:dates.map((time,i)=>({
+      time,quality:'SOURCE',resolution:'DAY',hours:0,value:100+i/100
+    }))}]}});
+    unexpected.push(path);
+    await route.fulfill({status:403});
+  });
+  await page.goto('/');
+  await expect(page.locator('.forecast')).toContainText('≈ 35 cm');
+  await expect(page.locator('.forecast')).toContainText('≈ 95 cm');
+  await page.getByText('Mit 6 Messungen vergleichen').click();
+  await expect(page.locator('[data-series="Schätzung"] path')).toBeVisible();
+  expect(unexpected).toEqual([]);
+});

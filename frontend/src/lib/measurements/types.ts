@@ -12,6 +12,7 @@ export type Reading = {
 };
 
 export type MeasurementRow = Reading & {
+  currentPhase?: boolean;
   waterCm: Measure;
   usableCm: Measure;
   pumpCoverCm: Measure;

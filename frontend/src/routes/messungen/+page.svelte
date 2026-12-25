@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {session} from '$lib/session';
   import Measurements from '$lib/components/Measurements.svelte';
   import MeasurementForm from '$lib/components/MeasurementForm.svelte';
   import type { MeasurementRow } from '$lib/measurements/types';
@@ -20,17 +21,17 @@
   <h1>Messungen</h1>
   <Measurements>
     {#snippet children(rows, data)}
-      {#if edit || adding}
+      {#if $session==='open' && (edit || adding)}
         <MeasurementForm initial={edit} cancel={close}
           reload={() => {close(); void data.load();}}
           save={async input => { await data.save(input); close(); }} />
       {:else}
-        <div><button class="primary" onclick={() => adding=true}>+ Messung</button></div>
+        {#if $session==='open'}<div><button class="primary" onclick={() => adding=true}>+ Messung</button></div>{/if}
         {#each rows as row (row.date)}
           <article class="card">
             <div class="flex items-center justify-between flex-wrap gap-2">
               <strong>{dateLabel(row.date)} · {row.time}</strong>
-              <button class="control" onclick={() => {edit=row; window.scrollTo(0,0);}}>Korrigieren</button>
+              {#if $session==='open'}<button class="control" onclick={() => {edit=row; window.scrollTo(0,0);}}>Korrigieren</button>{/if}
             </div>
             <p class="muted">Lichtlot · Abstich {row.depthM.replace('.',',')} m</p>
             <p class="mt-3">Nutzbar <strong>{formatCm(row.usableCm)}</strong></p>
@@ -38,7 +39,7 @@
             {#if row.reasonCode}<p class="muted">{explanation(row.reasonCode)}</p>{/if}
           </article>
         {:else}
-          <p>Noch keine Messungen. Erfasse deinen ersten Abstich.</p>
+          <p>Noch keine Messungen.{#if $session==='open'} Erfasse deinen ersten Abstich.{/if}</p>
         {/each}
       {/if}
     {/snippet}

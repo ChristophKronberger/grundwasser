@@ -1,6 +1,6 @@
 # Pegel
 
-Übersicht, Messungen und Brunnenprofil verwenden die private API. Messstellen zeigt die zuletzt verfügbaren Stundenmittel der ausgewählten öffentlichen Stationen über die geschützte API. Die Analyse vergleicht manuelle Messpunkte mit OÖ-Verläufen und den verfügbaren eHYD-Monatsmitteln auf einer gemeinsamen Zeitachse. Fehlende Daten werden gekennzeichnet.
+Übersicht, Messliste, OÖ-Stationen und Analyse sind über /public ohne Konto lesbar. Anmelden öffnet die Verwaltung. Nur angemeldete Betreiber sehen das Profil und können schreiben. Messstellen zeigt die zuletzt verfügbaren Stundenmittel der ausgewählten öffentlichen Stationen über die jeweilige API. Die Analyse vergleicht manuelle Messpunkte mit OÖ-Verläufen und nach Anmeldung zusätzlich den eHYD-Monatsmitteln auf einer gemeinsamen Zeitachse. Fehlende Daten werden gekennzeichnet.
 
 ## Lokal entwickeln
 

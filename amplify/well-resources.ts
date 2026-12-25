@@ -53,12 +53,13 @@ export function addWellResources(stack: Stack, profilePackage?: string, measurem
 
 
 export function addWellApi(stack: Stack, bucket: IBucket, packagePath: string | Code, measurements?: Measurements,
-    stations?: { tableName: string; code: Code }) {
+    stations?: { tableName: string; code: Code; publicCode?: Code }) {
   // Values are configured in the deployment account. No operator data in source or CI.
   const owner = "{{resolve:ssm:/grundwasser/main/well/owner-sub}}";
   const issuer = "{{resolve:ssm:/grundwasser/main/well/cognito-issuer}}";
   const client = "{{resolve:ssm:/grundwasser/main/well/cognito-client}}";
   const origin = "{{resolve:ssm:/grundwasser/main/well/pegel-origin}}";
+  const proxyOrigin = "{{resolve:ssm:/grundwasser/main/well/proxy-origin}}";
   const profile = new Function(stack, "WellProfile", {
     functionName: "grundwasser-main-well-profile",
     runtime: Runtime.PROVIDED_AL2023,
@@ -83,7 +84,7 @@ export function addWellApi(stack: Stack, bucket: IBucket, packagePath: string | 
   const authorizer = new HttpJwtAuthorizer("WellJwt", issuer, { jwtAudience: [client] });
   const api = new HttpApi(stack, "WellApi", {
     corsPreflight: {
-      allowOrigins: [origin],
+      allowOrigins: [origin, proxyOrigin],
       allowHeaders: ["authorization", "content-type", "if-match", "if-none-match"],
       allowMethods: [CorsHttpMethod.GET, CorsHttpMethod.PUT],
       exposeHeaders: ["ETag"],
@@ -147,6 +148,39 @@ export function addWellApi(stack: Stack, bucket: IBucket, packagePath: string | 
       resources: [stack.formatArn({ service: "dynamodb", resource: "table", resourceName: stations.tableName })],
       conditions: { "ForAllValues:StringLike": { "dynamodb:LeadingKeys": ["??????#HOUR", "??????#MONTH", "??????#DAY"] } },
     }));
+    if (measurements && stations.publicCode) {
+      const guest = new Function(stack, "PublicRead", {
+        runtime: Runtime.JAVA_21,
+        handler: "at.grundwasser.lambda.http.PublicReadHandler",
+        code: stations.publicCode,
+        memorySize: 1024,
+        timeout: Duration.seconds(25),
+        logGroup: new LogGroup(stack, "PublicReadLogs", { retention: RetentionDays.ONE_WEEK }),
+        environment: {
+          WELL_BUCKET: bucket.bucketName, MANUAL_BUCKET: measurements.bucket.bucketName,
+          MANUAL_WELL_ID: "{{resolve:ssm:/grundwasser/main/well/id}}",
+          SERIES_TABLE: stations.tableName, STATION_PARAMETER: parameter,
+        },
+      });
+      for (const [source,key] of [[bucket,WELL_PROFILE_KEY],[measurements.bucket,"measurements/daily.json"]] as const) {
+        guest.addToRolePolicy(new PolicyStatement({ actions:["s3:GetObject"], resources:[source.arnForObjects(key)] }));
+        guest.addToRolePolicy(new PolicyStatement({
+          actions:["s3:ListBucket"], resources:[source.bucketArn],
+          conditions:{ StringEquals:{"s3:prefix":key} },
+        }));
+      }
+      guest.addToRolePolicy(new PolicyStatement({
+        actions:["ssm:GetParameter"],resources:[stack.formatArn({service:"ssm", resource:"parameter"+parameter})],
+      }));
+      guest.addToRolePolicy(new PolicyStatement({
+        actions:["dynamodb:Query"],
+        resources:[stack.formatArn({service:"dynamodb",resource:"table",resourceName:stations.tableName})],
+        conditions:{"ForAllValues:StringLike":{"dynamodb:LeadingKeys":["??????#HOUR","??????#DAY"]}},
+      }));
+      const integration = new HttpLambdaIntegration("PublicReadIntegration",guest);
+      for(const path of ["measurements","stations","stations/coverage","stations/series"])
+        api.addRoutes({path:"/public/"+path, methods:[HttpMethod.GET],integration});
+    }
     for (const route of ["coverage", "series"]) {
       api.addRoutes({
         path: "/stations/" + route, methods: [HttpMethod.GET], authorizer,

@@ -98,6 +98,7 @@ test('DG-08 delayed data keeps the axis fixed and allows focus on measurements',
   mock.delay=new Promise(resolve=>{release=resolve;});
   await open(page);
   const own=page.getByRole('region',{name:'Pegelvergleich'});
+  await expect.poll(()=>mock.calls).toBeGreaterThan(0);
   const loading=page.locator('.loading.graph');
   await expect(loading).toBeVisible();
   const box=await loading.boundingBox();

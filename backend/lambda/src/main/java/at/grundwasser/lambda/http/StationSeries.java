@@ -13,6 +13,9 @@ import static at.grundwasser.lambda.http.GatewayHttp.*;
 
 record StationSeries(String table, Supplier<String> selection, Function<QueryRequest, QueryResponse> query) {
     JsonNode read(String path, JsonNode params) {
+        return read(path,params,true);
+    }
+    JsonNode read(String path, JsonNode params, boolean includeHistory) {
         boolean coverage = path.endsWith("/coverage");
         LocalDate from = null, to = null;
         if (coverage) {
@@ -33,7 +36,7 @@ record StationSeries(String table, Supplier<String> selection, Function<QueryReq
         for (String id : new Stations(selection.get()).selectedIds()) {
             var station = stations.addObject().put("id",id);
             if (coverage) {
-                for (String resolution : List.of("HOUR","DAY","MONTH")) {
+                for (String resolution : includeHistory ? List.of("HOUR","DAY","MONTH") : List.of("HOUR","DAY")) {
                     String key = id+"#"+resolution;
                     String first = edge(key,true);
                     if (first!=null) station.putObject(resolution).put("first",first).put("last",edge(key,false));

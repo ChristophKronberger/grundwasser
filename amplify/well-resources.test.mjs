@@ -75,7 +75,7 @@ test("profile API protects both routes and limits CORS and storage", () => {
   }
   template.hasResourceProperties("AWS::ApiGatewayV2::Api", {
     CorsConfiguration: {
-      AllowOrigins: ["{{resolve:ssm:/grundwasser/main/well/pegel-origin}}"],
+      AllowOrigins: ["{{resolve:ssm:/grundwasser/main/well/pegel-origin}}", "{{resolve:ssm:/grundwasser/main/well/proxy-origin}}"],
       ExposeHeaders: ["ETag"],
       AllowMethods: ["GET", "PUT"],
       AllowHeaders: ["authorization", "content-type", "if-match", "if-none-match"],
@@ -189,4 +189,23 @@ test("historical import isolates incoming versions, archive, failures and monthl
     DestinationConfig:{OnFailure:{Destination:Match.anyValue()}},
   });
   template.hasResourceProperties("AWS::SQS::Queue",{SqsManagedSseEnabled:true,MessageRetentionPeriod:1209600});
+});
+
+test("PUB-02 only four read routes, no public writes or eHYD access", async()=>{
+  const {addWellApi}=await import("./well-resources.ts");
+  const {Bucket}=await import("aws-cdk-lib/aws-s3");
+  const {Code}=await import("aws-cdk-lib/aws-lambda");
+  const stack=new Stack(new App(),"Guest");
+  const profile=new Bucket(stack,"Profile");
+  const code=()=>Code.fromBucket(profile,"test.zip");
+  addWellApi(stack,profile,code(),{bucket:new Bucket(stack,"Daily"),packagePath:code()},
+    {code:code(),tableName:"SyntheticSeries",publicCode:code()});
+  const template=Template.fromStack(stack);
+  const routes=Object.values(template.findResources("AWS::ApiGatewayV2::Route")).map(r=>r.Properties);
+  assert.deepEqual(routes.filter(r=>r.AuthorizationType!=="JWT").map(r=>r.RouteKey).sort(),
+    ["GET /public/measurements","GET /public/stations","GET /public/stations/coverage","GET /public/stations/series"]);
+  const policies=Object.entries(template.findResources("AWS::IAM::Policy")).filter(([k])=>k.startsWith("PublicRead"));
+  assert.equal(policies.length,1);
+  assert.doesNotMatch(JSON.stringify(policies),/PutObject|DeleteObject|PutItem|#MONTH|owner-sub/);
+  assert.match(JSON.stringify(policies),/s3:GetObject/);
 });

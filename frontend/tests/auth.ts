@@ -3,7 +3,8 @@ import { expect, type Page } from '@playwright/test';
 
 import { mockMeasurements } from './measurements';
 export const endpoint = 'https://cognito-idp.eu-north-1.amazonaws.com/';
-export async function mockAuth(page: Page) {
+export async function mockAuth(page: Page,operator=true) {
+  if(operator)await page.addInitScript(()=>sessionStorage.setItem('pegel-mode','operator'));
   await mockMeasurements(page);
   const stations = await mockStations(page);
   const mock = { stations, first: false, reject: false, failure: "NotAuthorizedException", calls: [] as string[] };

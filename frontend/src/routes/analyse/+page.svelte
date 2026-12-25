@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {session} from '$lib/session';
   import Estimate from '$lib/components/Estimate.svelte';
   import { onMount,flushSync } from 'svelte';
   import ToggleGroup from '$lib/components/ui/ToggleGroup.svelte';
@@ -129,7 +130,7 @@
   {#if status==='error'}
     <p role="alert">Messstellen konnten nicht geladen werden. <button class="control" onclick={getCoverage}>Erneut laden</button></p>
   {:else if ready}
-    {#each sources as source}
+    {#each sources.filter(s=>$session==='open'||s!=='history') as source}
       {#if results[source].loading}
         <p role="status">{names[source]} wird geladen …</p>
       {:else}

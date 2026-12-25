@@ -23,7 +23,7 @@ Die Anforderungen beschreiben den angestrebten Funktionsumfang. Konkrete technis
 | Q-01 | Datenkonsistenz | Wiederholte Abrufe erzeugen keine Duplikate. Fehlwerte werden korrekt behandelt und nachträgliche Änderungen bleiben nachvollziehbar. |
 | Q-02 | Nachvollziehbarkeit | Quellen, Messzeitpunkte, Abrufzeitpunkte, Einheiten und verfügbare Qualitätsangaben sind erhalten. |
 | Q-03 | Zuverlässigkeit | Zeitweilige Abruffehler können wiederholt werden. Datenlücken und ein veralteter Datenstand sind erkennbar. |
-| Q-04 | Datenschutz | Keine privaten Koordinaten, Zugangsdaten, personenbezogenen Daten oder privaten Messreihen gelangen in das öffentliche Repository oder öffentliche Ansichten. |
+| Q-04 | Datenschutz | Standort, Zugangsdaten, Profil, Revisionen und eHYD bleiben privat. Die ausdrücklich freigegebene Messreihe mit Datum, Uhrzeit, Abstich und berechneten Wasserständen sowie ausgewählte OÖ-Werte sind online lesbar. Reale Messreihen bleiben aus dem Repository ausgeschlossen. |
 | Q-05 | Langfristige Nutzbarkeit | Archiv und Zeitreihen bleiben unabhängig vom Frontend exportierbar. Ein Wiederaufbau aus den Rohdaten ist überprüfbar. |
 | Q-06 | Kosten | Der Betrieb ist auf niedrige laufende Kosten ausgelegt. Erwartete AWS-Kosten und relevante Grenzen werden vor dem Deployment abgeschätzt. |
 | Q-07 | Wartbarkeit und Lernen | Der Serverless-Datenabruf ist nachvollziehbar, lokal testbar und reproduzierbar deploybar. Architekturentscheidungen werden dokumentiert. |

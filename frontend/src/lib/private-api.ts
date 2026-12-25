@@ -8,7 +8,13 @@ async function send(path:string,...[method,snapshot,body,signal]:RequestArgs) {
     throw new Error('PROFILE_UNAVAILABLE');
   }
   const { tokens } = await fetchAuthSession();
-  if (!tokens?.accessToken) throw new Error('ACCESS_DENIED');
+  if (!tokens?.accessToken) {
+    if(method!=='GET'|| !['/measurements','/stations','/stations/coverage','/stations/series'].includes(path.split('?')[0]))
+      throw new Error('ACCESS_DENIED');
+    return fetch(url.replace(/\/$/,'')+'/public'+path,{
+      method,signal,cache:'no-store',credentials:'omit',redirect:'error'
+    });
+  }
   const headers: Record<string, string> = { Authorization: 'Bearer ' + tokens.accessToken.toString() };
   if (method === 'PUT') {
     headers['Content-Type'] = 'application/json';

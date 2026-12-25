@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {session} from '$lib/session';
   import Loading from '$lib/components/Loading.svelte';
   import Estimate from '$lib/components/Estimate.svelte';
   import Measurements from '$lib/components/Measurements.svelte';
@@ -9,7 +10,7 @@
 <svelte:head><title>Übersicht | Pegel</title></svelte:head>
 <div class="stack">
   <h1>Mein Brunnen</h1>
-  <div><a class="primary" href="/messungen/#neu">+ Messung</a></div>
+  {#if $session==='open'}<div><a class="primary" href="/messungen/#neu">+ Messung</a></div>{/if}
   <Measurements>
     {#snippet loading()}
       <div class="cards">
@@ -27,7 +28,7 @@
         </div>
         <MeasurementPoints {rows}/>
       {:else}
-        <p class="card">Noch keine Messungen. Erfasse deinen ersten Abstich.</p>
+        <p class="card">Noch keine Messungen.{#if $session==='open'} Erfasse deinen ersten Abstich.{/if}</p>
       {/if}
     {/snippet}
   </Measurements>

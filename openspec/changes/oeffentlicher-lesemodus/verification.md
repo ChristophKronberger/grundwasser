@@ -1,0 +1,3 @@
+## Prüfung
+- PUB-01 und PUB-03 – frontend/tests/auth.spec.ts und frontend/tests/estimate.spec.ts prüfen Gastnavigation, genaue Werte, direkte URLs, Schätzung ohne Profil, Login und Wechsel der Ansicht. 52 Browser- und 29 Unit-Tests, Build und Svelte-Check erfolgreich.
+- PUB-02 – MeasurementHandlerTest prüft Feldumfang, fehlende Revisionen und Ablehnung von Schreibzugriffen und fremden Pfaden. 85 Backend- und 11 Infrastrukturtests sowie Typecheck erfolgreich. Der AWS-Änderungsplan enthielt nur Ergänzungen. Alle vier öffentlichen GET-Routen antworten mit 200, öffentliche Profil- und Historienpfade mit 404. Private Profil-, Mess- und Stationsrouten ohne Token liefern 401.

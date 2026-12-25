@@ -34,11 +34,16 @@ export function estimate(rows:MeasurementRow[], daily:Point[], since:string) {
 import type { Phase, Measure as Dimension } from '../well-profile';
 import type { Measure } from '../measurements/types';
 
-export function estimatedSummary(model:NonNullable<ReturnType<typeof estimate>>,phase?:Phase){
+export function estimatedSummary(model:NonNullable<ReturnType<typeof estimate>>,phase?:Phase,rows:MeasurementRow[]=[]){
   const {latest,points}=model;
   const previous=points.at(-2);
   const cm=(min:number,max=min):Measure=>({min,max,estimated:true,interval:min!==max});
-  function cover(dimension?:Dimension):Measure {
+  const reference=rows.find(r=>r.currentPhase && r.usableCm && !r.usableCm.estimated && r.usableCm.min>0);
+  function cover(dimension?:Dimension,base?:Measure):Measure {
+    if(!phase && base && reference?.usableCm && latest.value>0){
+      const shift=latest.value-reference.usableCm.min;
+      return cm(base.min+shift,base.max+shift);
+    }
     const intake=phase?.ansaugkante;
     if(!dimension || !intake || !('wert' in intake) || latest.value===0)return null;
     const relative=(depth:number)=>Math.round((depth-intake.wert)*100)+latest.value;
@@ -46,7 +51,7 @@ export function estimatedSummary(model:NonNullable<ReturnType<typeof estimate>>,
   }
   return {
     date:new Date(latest.at).toISOString().slice(0,10),time:'Tageswert',reasonCode:null,
-    usableCm:cm(latest.value),waterCm:cover(phase?.tiefe),pumpCoverCm:cover(phase?.pumpenoberkante),
+    usableCm:cm(latest.value),waterCm:cover(phase?.tiefe,reference?.waterCm),pumpCoverCm:cover(phase?.pumpenoberkante,reference?.pumpCoverCm),
     changeCm:previous?cm(latest.value-previous.value):null
   };
 }

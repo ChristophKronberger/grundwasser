@@ -59,6 +59,10 @@ public final class StationsHandler implements RequestStreamHandler {
         JSON.writeValue(output, result);
     }
 
+    JsonNode publicSeries(String path, JsonNode params) {
+        return new StationSeries(table, selection, query).read(path,params,false);
+    }
+
     JsonNode handle(JsonNode event) {
         var ctx = event.path("requestContext");
         if (!authorized(owner, ctx)) return error(403, "ACCESS_DENIED", null);
@@ -70,6 +74,10 @@ public final class StationsHandler implements RequestStreamHandler {
         if (!"/stations".equals(path) && !"/stations/history".equals(path)) return error(404, "NOT_FOUND", null);
         if (!"GET".equals(ctx.path("http").path("method").asText())) return error(405, "METHOD_NOT_ALLOWED", null);
         if (path.equals("/stations/history")) return history(event.path("queryStringParameters"));
+        return latest();
+    }
+
+    JsonNode latest() {
         var body = JSON.createObjectNode();
         var rows = body.putArray("stations");
         for (String id : new Stations(selection.get()).selectedIds()) {

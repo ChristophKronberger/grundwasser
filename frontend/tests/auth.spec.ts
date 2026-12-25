@@ -99,3 +99,37 @@ for (const failure of ['UserNotFoundException', 'TokenRevokedException', 'Passwo
     await expect(page.locator('nav,main')).toHaveCount(0);
   });
 }
+
+test('PUB-01–03 Gast liest ohne Token, Profil und Schreiben verlangen Anmeldung',async({page})=>{
+  await mockAuth(page,false);
+  const api=measurementsUrl.replace('/measurements','');
+  const requests:string[]=[];
+  await page.route(api+'/**',async route=>{
+    const req=route.request();
+    const path=new URL(req.url()).pathname;
+    requests.push(path);
+    expect(req.method()).toBe('GET');
+    expect(req.headers().authorization).toBeUndefined();
+    const rows=[{date:'2030-01-03',depthM:'4.52',time:'09:45',currentPhase:true,usableCm:null}];
+    await route.fulfill({json:path.endsWith('measurements')?{rows}:{stations:[]}});
+  });
+  await page.goto('/');
+  await expect(page.getByText('Letzte manuelle Messung')).toBeVisible();
+  await expect(page.getByText('+ Messung')).toHaveCount(0);
+  await page.goto('/messungen/#neu');
+  await expect(page.locator('article')).toContainText('4,52 m');
+  await expect(page.locator('article')).toContainText('09:45');
+  await expect(page.locator('form')).toHaveCount(0);
+  await expect(page.getByText('Korrigieren')).toHaveCount(0);
+  await page.goto('/analyse/');
+  await expect(page.getByText(/OÖ · Grundwasserstand · Keine/)).toBeVisible();
+  await page.goto('/messstellen/');
+  await expect.poll(()=>requests.includes('/public/stations')).toBe(true);
+  await page.getByRole('button',{name:'Anmelden'}).click();
+  await expect(page.getByLabel('E-Mail')).toBeVisible();
+  await page.getByText('Öffentliche Ansicht').click();
+  await expect(page.getByText('Letzte manuelle Messung')).toBeVisible();
+  await page.goto('/einstellungen/brunnen/');
+  await expect(page.getByLabel('E-Mail')).toBeVisible();
+  expect(requests.every(path=>['/public/stations','/public/stations/coverage','/public/measurements'].includes(path))).toBe(true);
+});

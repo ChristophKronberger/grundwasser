@@ -12,7 +12,7 @@ export async function loadRows(signal: AbortSignal) {
   if (!response.ok) throw new MeasurementError(response.status);
   const { rows } = await response.json() as {rows: MeasurementRow[]};
   const etag = response.headers.get('etag');
-  if (!Array.isArray(rows) || (rows.length && !etag)) throw new MeasurementError(503);
+  if (!Array.isArray(rows) || (rows.length && !etag && !rows.every(row=>typeof row.currentPhase==='boolean'))) throw new MeasurementError(503);
   return { rows, etag };
 }
 
