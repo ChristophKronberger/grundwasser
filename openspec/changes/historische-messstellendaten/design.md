@@ -1,6 +1,6 @@
 # Design
 
-Status **Bereit** für HM-01 bis HM-09.
+Status **Umgesetzt** für HM-01 bis HM-09.
 
 ## Context
 

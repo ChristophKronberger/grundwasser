@@ -48,5 +48,5 @@
 - [x] 6.1 Upload-Beispiel mit Abrufzeit, Berichtsauswertung und Wiederanlauf aus der Fehlerwarteschlange in infra/README.md dokumentieren (HM-01, HM-06).
 - [x] 6.2 Synthetische Reihe mit 600 Monaten messen und Aufwand, Zugriffsgrenzen und Kostenannahmen in docs/architecture.md festhalten (HM-09).
 - [x] 6.3 Parallel in docs/data-sources.md offizielle Tages- und Stundenangebote ab 2020 prüfen. Neutrale Anfragevorlage mit Zeitbasis, Höhenbezug, Lizenz und Qualität ergänzen. Keine Anfrage versenden (F-03, Q-08).
-- [ ] 6.4 JVM-, Infrastruktur- und Native-Prüfungen ausführen. In isolierter Umgebung synthetischen Upload, geschützte Abfrage, Zugriffssperren und erneutes Deployment nachweisen (HM-09).
-- [ ] 6.5 Ergebnisse HM-01 bis HM-09 in verification.md zuordnen. Diff auf private Daten prüfen und openspec validate --all --strict ausführen. Status erst nach vollständiger Prüfung auf Umgesetzt setzen.
+- [x] 6.4 JVM-, Infrastruktur- und Native-Prüfungen ausführen. In isolierter Umgebung synthetischen Upload, geschützte Abfrage, Zugriffssperren und erneutes Deployment nachweisen (HM-09).
+- [x] 6.5 Ergebnisse HM-01 bis HM-09 in verification.md zuordnen. Diff auf private Daten prüfen und openspec validate --all --strict ausführen. Status erst nach vollständiger Prüfung auf Umgesetzt setzen.
